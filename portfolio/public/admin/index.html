@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin dashboard | Portfolio</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#07070f">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+  <div class="bg-fx" aria-hidden="true"><span class="orb orb-1"></span><span class="orb orb-2"></span></div>
+
+  <!-- ---------------- Login ---------------- -->
+  <section class="auth-view" id="loginView">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-mark">AY</span>
+        <div>
+          <h1>Admin access</h1>
+          <p>Private dashboard for the portfolio owner.</p>
+        </div>
+      </div>
+      <form id="loginForm" novalidate>
+        <label class="field">
+          <span>Username</span>
+          <input type="text" id="loginUser" name="username" autocomplete="username" required>
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="loginPass" name="password" autocomplete="current-password" required>
+        </label>
+        <p class="form-error" id="loginError" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit" id="loginButton">Sign in</button>
+      </form>
+      <a class="auth-back" href="/">&larr; Back to portfolio</a>
+    </div>
+  </section>
+
+  <!-- ---------------- Dashboard ---------------- -->
+  <div class="dash" id="dashView" hidden>
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-mark">AY</span>
+        <div>
+          <strong id="brandName">Portfolio</strong>
+          <span>Admin dashboard</span>
+        </div>
+      </div>
+
+      <nav class="side-nav" aria-label="Dashboard sections">
+        <button class="side-link active" data-view="profile">
+          <span class="ico">&#9776;</span> Profile
+        </button>
+        <button class="side-link" data-view="content">
+          <span class="ico">&#9636;</span> Content
+        </button>
+        <button class="side-link" data-view="sections">
+          <span class="ico">&#9776;</span> Sections
+        </button>
+        <button class="side-link" data-view="files">
+          <span class="ico">&#128193;</span> Files &amp; backup
+        </button>
+        <button class="side-link" data-view="messages">
+          <span class="ico">&#9993;</span> Messages
+        </button>
+        <button class="side-link" data-view="settings">
+          <span class="ico">&#9881;</span> Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <a class="btn btn-ghost btn-sm btn-block" href="/" target="_blank" rel="noopener">View portfolio</a>
+        <button class="btn btn-ghost btn-sm btn-block" id="logoutButton" type="button">Sign out</button>
+        <p class="signed-in">Signed in as <strong id="signedInUser">-</strong></p>
+      </div>
+    </aside>
+
+    <main class="dash-main">
+      <header class="dash-top">
+        <button class="menu-btn" id="menuButton" aria-label="Open menu" aria-expanded="false">&#9776;</button>
+        <div>
+          <h1 id="viewTitle">Profile</h1>
+          <p id="viewHint">Your name, details and resume.</p>
+        </div>
+        <span class="save-state" id="saveState" aria-live="polite"></span>
+      </header>
+
+      <div class="banner" id="passwordBanner" hidden>
+        You are still using the first-run password. Change it in
+        <button class="link-btn" data-view="settings">Settings</button>.
+      </div>
+
+      <div class="views">
+
+        <!-- Profile -->
+        <section class="view active" data-view-panel="profile">
+          <form id="profileForm" class="panel">
+            <div class="panel-head">
+              <h2>Personal details</h2>
+              <button class="btn btn-primary btn-sm" type="submit">Save profile</button>
+            </div>
+
+            <div class="grid-2">
+              <label class="field"><span>Full name</span><input name="full_name" type="text" maxlength="120"></label>
+              <label class="field"><span>Headline / role</span><input name="role_title" type="text" maxlength="160"></label>
+              <label class="field"><span>Degree</span><input name="degree" type="text" maxlength="120"></label>
+              <label class="field"><span>Branch</span><input name="branch" type="text" maxlength="160"></label>
+              <label class="field"><span>College</span><input name="college" type="text" maxlength="160"></label>
+              <label class="field"><span>Expected graduation</span><input name="graduation" type="text" maxlength="40"></label>
+              <label class="field"><span>Email</span><input name="email" type="email" maxlength="160"></label>
+              <label class="field"><span>Phone</span><input name="phone" type="text" maxlength="60"></label>
+              <label class="field"><span>Location</span><input name="location" type="text" maxlength="160"></label>
+              <label class="field"><span>GitHub URL</span><input name="github_url" type="url" maxlength="300"></label>
+              <label class="field"><span>LinkedIn URL</span><input name="linkedin_url" type="url" maxlength="300"></label>
+              <label class="field"><span>LeetCode URL</span><input name="leetcode_url" type="url" maxlength="300"></label>
+              <label class="field"><span>Short tagline (hero)</span><input name="tagline" type="text" maxlength="200"></label>
+            </div>
+
+            <label class="field">
+              <span>About Me</span>
+              <textarea name="about" rows="7" maxlength="8000" placeholder="Write a short introduction about yourself."></textarea>
+            </label>
+
+            <div class="grid-2">
+              <div class="upload-block">
+                <h3>Profile avatar</h3>
+                <div class="avatar-row">
+                  <img id="avatarPreview" class="avatar-preview" src="/assets/avatar.svg" alt="Avatar preview">
+                  <div class="upload-actions">
+                    <label class="btn btn-ghost btn-sm file-btn">
+                      Upload image
+                      <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+                    </label>
+                    <button class="btn btn-ghost btn-sm" type="button" id="avatarReset">Use illustration</button>
+                    <p class="hint">PNG, JPG, WEBP or SVG. Max 12 MB.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="upload-block">
+                <h3>Resume</h3>
+                <p class="file-line" id="resumeLine">No resume uploaded yet.</p>
+                <div class="upload-actions">
+                  <label class="btn btn-ghost btn-sm file-btn">
+                    Upload resume
+                    <input type="file" id="resumeInput" accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+                  </label>
+                  <a class="btn btn-ghost btn-sm" id="resumeView" href="#" target="_blank" rel="noopener" hidden>Open</a>
+                  <button class="btn btn-ghost btn-sm" type="button" id="resumeRemove" hidden>Remove</button>
+                </div>
+                <p class="hint">PDF or Word file. Max 12 MB.</p>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- Content -->
+        <section class="view" data-view-panel="content">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Portfolio content</h2>
+              <button class="btn btn-primary btn-sm" type="button" id="addEntryButton">+ Add entry</button>
+            </div>
+            <div class="toolbar">
+              <label class="field inline">
+                <span>Section</span>
+                <select id="contentSectionSelect"></select>
+              </label>
+              <p class="hint" id="contentHint"></p>
+            </div>
+            <div id="entryList" class="entry-list"></div>
+          </div>
+        </section>
+
+        <!-- Sections -->
+        <section class="view" data-view-panel="sections">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Sections</h2>
+              <span class="hint">Drag-free ordering: use the order numbers.</span>
+            </div>
+            <div id="sectionList" class="section-list"></div>
+
+            <form id="sectionForm" class="inline-form">
+              <input name="title" type="text" placeholder="New section name (e.g. Publications)" maxlength="80" required>
+              <input name="subtitle" type="text" placeholder="Small subtitle (optional)" maxlength="160">
+              <button class="btn btn-primary btn-sm" type="submit">Add section</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Messages -->
+        <section class="view" data-view-panel="messages">
+          <div class="panel">
+            <div class="panel-head"><h2>Contact messages</h2></div>
+            <p class="hint">Messages sent from your portfolio contact form.</p>
+            <div id="messageList" class="entry-list"></div>
+          </div>
+        </section>
+
+        <!-- Files and backup -->
+        <section class="view" data-view-panel="files">
+          <div class="panel">
+            <div class="panel-head"><h2>Uploaded files</h2></div>
+            <p class="hint">Images, certificates and resumes are stored in the database.</p>
+            <div id="fileList" class="file-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Backup</h2></div>
+            <p class="hint">Download a full copy of your data. Restore it on any deployment.</p>
+            <div class="row-actions">
+              <a class="btn btn-primary btn-sm" href="/api/admin/backup">Download backup (JSON)</a>
+              <label class="btn btn-ghost btn-sm file-btn">
+                Restore from backup
+                <input type="file" id="restoreInput" accept="application/json" hidden>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section class="view" data-view-panel="settings">
+          <div class="panel">
+            <div class="panel-head"><h2>Change password</h2></div>
+            <form id="passwordForm" class="narrow">
+              <label class="field"><span>Current password</span><input type="password" name="currentPassword" autocomplete="current-password" required></label>
+              <label class="field"><span>New password</span><input type="password" name="newPassword" autocomplete="new-password" minlength="8" required></label>
+              <label class="field"><span>Repeat new password</span><input type="password" name="repeatPassword" autocomplete="new-password" minlength="8" required></label>
+              <p class="form-error" id="passwordError" role="alert" hidden></p>
+              <button class="btn btn-primary btn-sm" type="submit">Update password</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Account</h2></div>
+            <p class="hint">Signed in as <strong id="settingsUser">-</strong>. Only this account can open the dashboard.</p>
+            <button class="btn btn-ghost btn-sm" type="button" id="logoutButton2">Sign out</button>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- ---------------- Entry editor modal ---------------- -->
+  <div class="modal" id="entryModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="entryModalTitle">
+      <div class="modal-head">
+        <h2 id="entryModalTitle">Add entry</h2>
+        <button class="icon-btn" type="button" id="entryClose" aria-label="Close">&times;</button>
+      </div>
+      <form id="entryForm">
+        <input type="hidden" name="id">
+        <label class="field"><span>Title</span><input name="title" type="text" maxlength="200" required></label>
+        <div class="grid-2">
+          <label class="field"><span>Subtitle</span><input name="subtitle" type="text" maxlength="200" placeholder="Company, issuer, level..."></label>
+          <label class="field"><span>Period / date</span><input name="period" type="text" maxlength="120" placeholder="2025 - 2026"></label>
+        </div>
+        <label class="field"><span>Description</span><textarea name="description" rows="4" maxlength="4000"></textarea></label>
+        <div class="grid-2">
+          <label class="field"><span>Link</span><input name="link" type="url" maxlength="500" placeholder="https://github.com/..."></label>
+          <label class="field"><span>Tags</span><input name="tags" type="text" maxlength="500" placeholder="Python, Cryptography"></label>
+        </div>
+        <div class="field">
+          <span>Image or certificate file</span>
+          <div class="upload-actions">
+            <label class="btn btn-ghost btn-sm file-btn">
+              Choose file
+              <input type="file" id="entryImageInput" accept="image/*,application/pdf" hidden>
+            </label>
+            <span class="hint" id="entryImageName">No file attached.</span>
+            <button class="btn btn-ghost btn-sm" type="button" id="entryImageClear" hidden>Remove file</button>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-ghost btn-sm" type="button" id="entryCancel">Cancel</button>
+          <button class="btn btn-primary btn-sm" type="submit">Save entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/admin.js" defer></script>
+</body>
+</html>
