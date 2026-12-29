@@ -6,7 +6,8 @@
   "description": "Premium personal portfolio for Avvari Yuva Sai with a private admin dashboard.",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "icons": "node scripts/make-icons.mjs"
   },
   "engines": {
     "node": ">=18.17"

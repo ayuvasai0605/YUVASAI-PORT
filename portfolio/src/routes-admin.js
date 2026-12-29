@@ -1,5 +1,5 @@
 import express from 'express';
-import { query, pool } from './db.js';
+import { query, pool, DEFAULT_SETTINGS, SETTING_KEYS } from './db.js';
 import {
   createSession,
   destroySession,
@@ -70,6 +70,30 @@ const intOrNull = (value) => {
 
 const ENTRY_STATUSES = ['draft', 'published', 'archived'];
 const PROFICIENCIES = ['', 'Beginner', 'Intermediate', 'Advanced'];
+
+/** Checks that the file bytes match the claimed type. */
+function matchesSignature(mime, buffer) {
+  const head = buffer.subarray(0, 16);
+  const ascii = head.toString('latin1');
+  switch (mime) {
+    case 'image/png':
+      return head[0] === 0x89 && ascii.slice(1, 4) === 'PNG';
+    case 'image/jpeg':
+      return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+    case 'image/gif':
+      return ascii.startsWith('GIF87a') || ascii.startsWith('GIF89a');
+    case 'image/webp':
+      return ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP';
+    case 'application/pdf':
+      return ascii.startsWith('%PDF-');
+    case 'application/msword':
+      return head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0;
+    case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+      return ascii.startsWith('PK');
+    default:
+      return false;
+  }
+}
 
 function parseEntryFields(body) {
   let status = body.status;
@@ -319,8 +343,9 @@ admin.post('/entries', async (req, res, next) => {
     const sortValue = Number.isFinite(requestedSort) ? Math.trunc(requestedSort) : max.rows[0].next;
     const result = await query(
       `INSERT INTO entries
-         (section_id, title, subtitle, description, period, link, tags, image_file_id, proficiency, status, featured, sort)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+         (section_id, title, subtitle, description, period, link, tags, image_file_id, proficiency, status, featured, sort,
+          problem, solution, architecture, results, improvements)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING *`,
       [
         sectionId,
         text(body.title, 200),
@@ -334,6 +359,11 @@ admin.post('/entries', async (req, res, next) => {
         parsed.status,
         parsed.featured,
         sortValue,
+        text(body.problem, 2000),
+        text(body.solution, 2000),
+        text(body.architecture, 2000),
+        text(body.results, 2000),
+        text(body.improvements, 2000),
       ],
     );
     res.status(201).json({ ok: true, entry: result.rows[0] });
@@ -365,6 +395,11 @@ admin.put('/entries/:id', async (req, res, next) => {
     if (body.proficiency !== undefined) push('proficiency', parsed.proficiency);
     if (body.status !== undefined) push('status', parsed.status);
     if (body.featured !== undefined) push('featured', parsed.featured);
+    if (body.problem !== undefined) push('problem', text(body.problem, 2000));
+    if (body.solution !== undefined) push('solution', text(body.solution, 2000));
+    if (body.architecture !== undefined) push('architecture', text(body.architecture, 2000));
+    if (body.results !== undefined) push('results', text(body.results, 2000));
+    if (body.improvements !== undefined) push('improvements', text(body.improvements, 2000));
     if (body.sort !== undefined) push('sort', Number(body.sort) || 0);
     params.push(id);
     const setSql = sets.length ? sets.join(', ') + ', updated_at = now()' : 'updated_at = now()';
@@ -408,6 +443,9 @@ admin.post('/files', async (req, res, next) => {
     if (buffer.length === 0) return res.status(400).json({ error: 'The file is empty.' });
     if (buffer.length > MAX_FILE_BYTES) {
       return res.status(400).json({ error: 'The file is larger than 12 MB.' });
+    }
+    if (!matchesSignature(cleanMime, buffer)) {
+      return res.status(400).json({ error: 'The file content does not match its type.' });
     }
     const result = await query(
       'INSERT INTO files (name, mime, size, data) VALUES ($1, $2, $3, $4) RETURNING id, name, mime, size, created_at',
@@ -593,6 +631,50 @@ admin.delete('/messages/:id', async (req, res, next) => {
   }
 });
 
+/* ---------- Site settings (SEO and appearance) ---------- */
+admin.get('/settings', async (req, res, next) => {
+  try {
+    const result = await query('SELECT key, value FROM settings');
+    const settings = { ...DEFAULT_SETTINGS };
+    for (const row of result.rows) {
+      if (SETTING_KEYS.includes(row.key)) settings[row.key] = row.value;
+    }
+    res.json({ settings });
+  } catch (error) {
+    next(error);
+  }
+});
+
+admin.put('/settings', async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const values = {};
+    if (body.site_title !== undefined) values.site_title = text(body.site_title, 120);
+    if (body.meta_description !== undefined) {
+      values.meta_description = text(body.meta_description, 300);
+    }
+    if (body.default_theme !== undefined) {
+      values.default_theme = body.default_theme === 'dark' ? 'dark' : 'light';
+    }
+    for (const [key, value] of Object.entries(values)) {
+      if (!SETTING_KEYS.includes(key)) continue;
+      await query(
+        `INSERT INTO settings (key, value, updated_at) VALUES ($1, $2, now())
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`,
+        [key, value],
+      );
+    }
+    const result = await query('SELECT key, value FROM settings');
+    const settings = { ...DEFAULT_SETTINGS };
+    for (const row of result.rows) {
+      if (SETTING_KEYS.includes(row.key)) settings[row.key] = row.value;
+    }
+    res.json({ ok: true, settings });
+  } catch (error) {
+    next(error);
+  }
+});
+
 /* ---------- Backup and restore ---------- */
 admin.get('/backup', async (req, res, next) => {
   try {
@@ -665,8 +747,8 @@ admin.post('/restore', async (req, res, next) => {
       await client.query(
         `INSERT INTO entries
            (id, section_id, title, subtitle, description, period, link, tags, image_file_id,
-            proficiency, status, featured, sort)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+            proficiency, status, featured, sort, problem, solution, architecture, results, improvements)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
         [
           Number(entry.id),
           Number(entry.section_id),
@@ -681,6 +763,11 @@ admin.post('/restore', async (req, res, next) => {
           ENTRY_STATUSES.includes(entry.status) ? entry.status : 'published',
           Boolean(entry.featured),
           Number(entry.sort) || 0,
+          text(entry.problem, 2000),
+          text(entry.solution, 2000),
+          text(entry.architecture, 2000),
+          text(entry.results, 2000),
+          text(entry.improvements, 2000),
         ],
       );
     }

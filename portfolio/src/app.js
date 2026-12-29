@@ -1,4 +1,5 @@
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { initDatabase, query } from './db.js';
@@ -13,6 +14,30 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
+const indexTemplate = fs.readFileSync(path.join(root, 'public', 'index.html'), 'utf8');
+const escapeHtml = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+/** Blocks cross-site state-changing requests (CSRF protection). */
+function verifyOrigin(req, res, next) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  const origin = req.headers.origin;
+  if (!origin) return next();
+  try {
+    if (new URL(origin).host !== req.headers.host) {
+      return res.status(403).json({ error: 'Cross-site request blocked.' });
+    }
+  } catch (error) {
+    return res.status(403).json({ error: 'Cross-site request blocked.' });
+  }
+  next();
+}
+app.use('/api', verifyOrigin);
+
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
@@ -25,7 +50,7 @@ app.use((req, res, next) => {
     'Content-Security-Policy',
     [
       "default-src 'self'",
-      "img-src 'self' data: blob:",
+      "img-src 'self' data: blob: https:",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "script-src 'self'",
@@ -42,9 +67,13 @@ app.get('/sitemap.xml', async (req, res, next) => {
   try {
     const base = `${req.protocol}://${req.get('host')}`;
     const sections = await query('SELECT slug FROM sections WHERE visible ORDER BY sort, id');
+    const posts = await query(
+      "SELECT slug, updated_at FROM blog_posts WHERE published = true AND archived = false ORDER BY created_at DESC",
+    );
     const urls = [
       `${base}/`,
       ...sections.rows.map((section) => `${base}/#${section.slug}`),
+      ...posts.rows.map((post) => `${base}/blog/${encodeURIComponent(post.slug)}`),
     ];
     res.type('application/xml').send(
       `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
@@ -62,6 +91,41 @@ app.get(['/admin', '/admin/'], (req, res) => {
   res.sendFile(path.join(root, 'public', 'admin', 'index.html'));
 });
 
+/** Public page for one blog article, with its own SEO metadata. */
+app.get('/blog/:slug', async (req, res, next) => {
+  try {
+    const slug = String(req.params.slug || '').slice(0, 120);
+    const result = await query(
+      'SELECT title, summary, cover_image, created_at FROM blog_posts WHERE slug = $1 AND published = true AND archived = false',
+      [slug],
+    );
+    if (result.rowCount === 0) return next();
+    const post = result.rows[0];
+    const base = `${req.protocol}://${req.get('host')}`;
+    const url = `${base}/blog/${encodeURIComponent(slug)}`;
+    const title = `${post.title} | Avvari Yuva Sai`;
+    const description = (post.summary || post.title || '').slice(0, 280);
+    const image = post.cover_image && /^https?:\/\//i.test(post.cover_image)
+      ? post.cover_image
+      : `${base}${post.cover_image || '/assets/avatar.svg'}`;
+    let html = indexTemplate
+      .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
+      .replace(/(<meta name="description" content=")[^"]*(")/, `$1${escapeHtml(description)}$2`)
+      .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${escapeHtml(post.title)}$2`)
+      .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${escapeHtml(description)}$2`)
+      .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${escapeHtml(url)}$2`)
+      .replace(/(<meta property="og:image" content=")[^"]*(")/, `$1${escapeHtml(image)}$2`)
+      .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${escapeHtml(post.title)}$2`)
+      .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${escapeHtml(description)}$2`)
+      .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${escapeHtml(url)}$2`)
+      .replace(/<meta property="og:type" content="[^"]*"/, '<meta property="og:type" content="article"');
+    res.set('Cache-Control', 'no-store');
+    res.type('html').send(html);
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.use(express.static(path.join(root, 'public'), { maxAge: '1h', extensions: ['html'] }));
 
 app.use('/api', publicRoutes);
@@ -69,6 +133,10 @@ app.use('/api/auth', adminRoutes.auth);
 app.use('/api/admin', adminRoutes.admin);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+
+app.use((req, res) => {
+  res.status(404).sendFile(path.join(root, 'public', '404.html'));
+});
 
 app.use((error, req, res, next) => {
   console.error(error);

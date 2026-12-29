@@ -62,6 +62,11 @@ CREATE TABLE IF NOT EXISTS entries (
   proficiency text,
   status text NOT NULL DEFAULT 'published',
   featured boolean NOT NULL DEFAULT false,
+  problem text NOT NULL DEFAULT '',
+  solution text NOT NULL DEFAULT '',
+  architecture text NOT NULL DEFAULT '',
+  results text NOT NULL DEFAULT '',
+  improvements text NOT NULL DEFAULT '',
   sort integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -126,7 +131,21 @@ CREATE TABLE IF NOT EXISTS analytics_events (
 );
 
 CREATE INDEX IF NOT EXISTS analytics_events_created_idx ON analytics_events (created_at);
+
+CREATE TABLE IF NOT EXISTS settings (
+  key text PRIMARY KEY,
+  value text NOT NULL DEFAULT '',
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
 `;
+
+export const DEFAULT_SETTINGS = {
+  site_title: '',
+  meta_description: '',
+  default_theme: 'light',
+};
+
+export const SETTING_KEYS = Object.keys(DEFAULT_SETTINGS);
 
 const DEFAULT_SECTIONS = [
   ['home', 'Home', 'Introduction', 10, true, true],
@@ -151,7 +170,19 @@ export async function initDatabase() {
   await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS proficiency text`);
   await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'published'`);
   await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS featured boolean NOT NULL DEFAULT false`);
+  await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS problem text NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS solution text NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS architecture text NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS results text NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS improvements text NOT NULL DEFAULT ''`);
   await query(`ALTER TABLE blog_posts ADD COLUMN IF NOT EXISTS archived boolean NOT NULL DEFAULT false`);
+
+  for (const key of SETTING_KEYS) {
+    await query(
+      'INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING',
+      [key, DEFAULT_SETTINGS[key]],
+    );
+  }
 
   const profile = await query('SELECT id FROM profile WHERE id = 1');
   if (profile.rowCount === 0) {

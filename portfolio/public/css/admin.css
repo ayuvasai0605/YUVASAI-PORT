@@ -453,3 +453,21 @@ button { font: inherit; }
   .dash-top { flex-wrap: wrap; }
   .bar-row { grid-template-columns: 72px 1fr 38px; }
 }
+
+/* ---------- case study fields ---------- */
+.case-study-fields {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 0.9rem;
+  background: var(--bg);
+}
+.case-study-fields summary {
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+.case-study-fields[open] summary { margin-bottom: 0.7rem; }
+.case-study-fields .field { margin-bottom: 0.7rem; }

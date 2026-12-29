@@ -15,6 +15,10 @@
     user: null,
     currentSectionId: null,
     entryImageId: null,
+    currentView: 'overview',
+    entrySearch: '',
+    entryStatusFilter: '',
+    entrySort: 'order',
   };
 
   const esc = (value) =>
@@ -74,13 +78,15 @@
   /* ---------------- views ---------------- */
 
   const VIEW_META = {
-    profile: ['Profile', 'Your name, details and resume.'],
+    overview: ['Overview', 'Summary of your content and visitor activity.'],
+    profile: ['Profile & About', 'Your name, details, about text and resume.'],
     content: ['Content', 'Add, edit and delete portfolio entries.'],
     sections: ['Sections', 'Add, rename, hide or remove sections.'],
     blog: ['Blog', 'Add and manage technical articles.'],
+    analytics: ['Analytics', 'Visitor activity on the public portfolio.'],
     files: ['Files & backup', 'Manage uploads and copy your data.'],
     messages: ['Messages', 'Contact form submissions.'],
-    settings: ['Settings', 'Password and account.'],
+    settings: ['Settings', 'SEO, appearance, password and account.'],
   };
 
   function showLogin() {
@@ -92,14 +98,34 @@
     document.getElementById('loginView').hidden = true;
     document.getElementById('dashView').hidden = false;
     await loadAll();
+    switchView('overview');
   }
 
-  function switchView(name) {
+  function switchView(name, sectionSlug) {
+    state.currentView = name;
+    if (name === 'content' && sectionSlug) {
+      const target = state.sections.find((section) => section.slug === sectionSlug);
+      if (target) {
+        state.currentSectionId = target.id;
+        renderContentSelect();
+        renderEntries();
+      }
+    }
     $$('.view').forEach((view) => view.classList.toggle('active', view.dataset.viewPanel === name));
-    $$('.side-link').forEach((link) => link.classList.toggle('active', link.dataset.view === name));
+    const currentSection = state.sections.find((section) => section.id === state.currentSectionId);
+    $$('.side-link').forEach((link) => {
+      let active = link.dataset.view === name;
+      if (active && link.dataset.section) {
+        active = currentSection?.slug === link.dataset.section;
+      }
+      link.classList.toggle('active', active);
+    });
     const [title, hint] = VIEW_META[name] || ['Dashboard', ''];
     document.getElementById('viewTitle').textContent = title;
     document.getElementById('viewHint').textContent = hint;
+    if (name === 'analytics') loadAnalytics();
+    if (name === 'overview') loadAnalytics(true);
+    if (name === 'settings') loadSettings();
   }
 
   /* ---------------- login / logout ---------------- */
@@ -157,6 +183,12 @@
       renderEntries();
       renderFiles();
       renderUser();
+      if (state.currentView === 'overview') {
+        renderOverview();
+        loadAnalytics(true);
+      }
+      if (state.currentView === 'analytics') loadAnalytics();
+      if (state.currentView === 'settings') loadSettings();
     } catch (error) {
       toast(error.message, true);
     }
@@ -412,9 +444,33 @@
 
   function renderEntries() {
     const list = document.getElementById('entryList');
-    const entries = sectionEntries();
+    const hint = document.getElementById('contentHint');
+    const all = sectionEntries();
+    const term = state.entrySearch.trim().toLowerCase();
+    let entries = all.filter((entry) => {
+      if (state.entryStatusFilter && (entry.status || 'published') !== state.entryStatusFilter) {
+        return false;
+      }
+      if (!term) return true;
+      return [entry.title, entry.subtitle, entry.description, entry.tags, entry.period]
+        .join(' ')
+        .toLowerCase()
+        .includes(term);
+    });
+    if (state.entrySort === 'title') {
+      entries = [...entries].sort((a, b) => a.title.localeCompare(b.title));
+    } else if (state.entrySort === 'status') {
+      entries = [...entries].sort((a, b) => (a.status || '').localeCompare(b.status || ''));
+    }
+    if (hint) {
+      hint.textContent = all.length === entries.length
+        ? `${all.length} entries`
+        : `${entries.length} of ${all.length} entries`;
+    }
     if (!entries.length) {
-      list.innerHTML = '<p class="empty">No entries in this section yet. Use &ldquo;Add entry&rdquo;.</p>';
+      list.innerHTML = all.length
+        ? '<p class="empty">No entries match the current search or filter.</p>'
+        : '<p class="empty">No entries in this section yet. Use &ldquo;Add entry&rdquo;.</p>';
       return;
     }
     list.innerHTML = entries
@@ -423,20 +479,37 @@
         const tags = entry.tags
           ? entry.tags.split(',').map((tag) => tag.trim()).filter(Boolean).join(', ')
           : '';
+        const status = entry.status || 'published';
         return `
           <div class="entry-row" data-id="${entry.id}">
             ${image}
             <div class="main">
-              <div class="entry-title">${esc(entry.title)}</div>
+              <div class="entry-title">${esc(entry.title)} ${entry.featured ? '<span class="badge featured">Featured</span>' : ''}</div>
               <div class="entry-sub">${esc([entry.subtitle, entry.period, tags].filter(Boolean).join(' • '))}</div>
+              <div class="entry-sub">Status: <span class="badge ${esc(status)}">${esc(status)}</span>${entry.sort !== undefined ? ` • Order ${Number(entry.sort)}` : ''}</div>
             </div>
             <div class="actions">
+              ${status !== 'published' ? '<button class="btn btn-ghost btn-sm" data-action="publish">Publish</button>' : ''}
               <button class="btn btn-ghost btn-sm" data-action="edit">Edit</button>
               <button class="btn btn-danger btn-sm" data-action="delete">Delete</button>
             </div>
           </div>`;
       })
       .join('');
+  }
+
+  for (const [id, key] of [
+    ['entrySearch', 'entrySearch'],
+    ['entryStatusFilter', 'entryStatusFilter'],
+    ['entrySort', 'entrySort'],
+  ]) {
+    const node = document.getElementById(id);
+    if (node) {
+      node.addEventListener('input', () => {
+        state[key] = node.value;
+        renderEntries();
+      });
+    }
   }
 
   document.getElementById('contentSectionSelect').addEventListener('change', (event) => {
@@ -455,6 +528,11 @@
       if (button.dataset.action === 'edit') {
         const entry = state.entries.find((item) => item.id === id);
         if (entry) openEntryModal(entry);
+      }
+      if (button.dataset.action === 'publish') {
+        await api(`/api/admin/entries/${id}`, { method: 'PUT', body: JSON.stringify({ status: 'published' }) });
+        await loadAll();
+        toast('Entry published');
       }
       if (button.dataset.action === 'delete') {
         if (!confirm('Delete this entry?')) return;
@@ -495,6 +573,12 @@
     entryForm.elements.status.value = entry ? entry.status || 'published' : 'published';
     entryForm.elements.proficiency.value = entry && entry.proficiency ? entry.proficiency : '';
     entryForm.elements.featured.checked = Boolean(entry && entry.featured);
+    entryForm.elements.sort.value = entry && entry.sort !== undefined ? entry.sort : '';
+    ['problem', 'solution', 'architecture', 'results', 'improvements'].forEach((field) => {
+      if (entryForm.elements[field]) entryForm.elements[field].value = entry ? entry[field] || '' : '';
+    });
+    const fileInput = document.getElementById('entryImageInput');
+    if (fileInput) fileInput.value = '';
     document.getElementById('entryImageName').textContent = state.entryImageId ? 'File attached.' : 'No file attached.';
     document.getElementById('entryImageClear').hidden = !state.entryImageId;
     entryModal.hidden = false;
@@ -522,14 +606,17 @@
       status: form.elements.status.value,
       proficiency: form.elements.proficiency.value || null,
       featured: form.elements.featured.checked,
+      problem: form.elements.problem.value,
+      solution: form.elements.solution.value,
+      architecture: form.elements.architecture.value,
+      results: form.elements.results.value,
+      improvements: form.elements.improvements.value,
     };
+    if (form.elements.sort.value !== '') payload.sort = Number(form.elements.sort.value);
     let imageFileId = state.entryImageId;
-    if (form.elements.id.value) {
-      const existing = state.entries.find((item) => item.id === Number(form.elements.id.value));
-      if (existing) imageFileId = existing.image_file_id || null;
-    }
-    if (form.elements.entryImageInput && form.elements.entryImageInput.files && form.elements.entryImageInput.files[0]) {
-      const uploaded = await uploadFile(form.elements.entryImageInput.files[0]);
+    const fileInput = document.getElementById('entryImageInput');
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+      const uploaded = await uploadFile(fileInput.files[0]);
       imageFileId = uploaded.id;
     }
     payload.image_file_id = imageFileId;
@@ -550,8 +637,16 @@
 
   document.getElementById('entryImageClear').addEventListener('click', () => {
     state.entryImageId = null;
+    const fileInput = document.getElementById('entryImageInput');
+    if (fileInput) fileInput.value = '';
     document.getElementById('entryImageName').textContent = 'No file attached.';
     document.getElementById('entryImageClear').hidden = true;
+  });
+
+  document.getElementById('entryImageInput')?.addEventListener('change', (event) => {
+    const file = event.target.files?.[0];
+    document.getElementById('entryImageName').textContent = file ? file.name : (state.entryImageId ? 'File attached.' : 'No file attached.');
+    document.getElementById('entryImageClear').hidden = !file && !state.entryImageId;
   });
 
   /* ---------------- blog posts ---------------- */
@@ -626,9 +721,10 @@
     blogForm.elements.body.value = post ? post.body : '';
     blogForm.elements.cover_image.value = post ? post.cover_image : '';
     blogForm.elements.tags.value = post ? post.tags : '';
-    blogForm.elements.period.value = '';
     blogForm.elements.published.checked = post ? Boolean(post.published) : false;
+    blogForm.elements.archived.checked = post ? Boolean(post.archived) : false;
     blogModal.hidden = false;
+    blogForm.elements.title.focus();
   }
 
   function closeBlogModal() {
@@ -649,6 +745,7 @@
       cover_image: form.elements.cover_image.value,
       tags: form.elements.tags.value,
       published: form.elements.published.checked,
+      archived: form.elements.archived.checked,
     };
     try {
       if (form.elements.id.value) {
@@ -802,10 +899,184 @@
     }
   });
 
+  /* ---------------- analytics & overview ---------------- */
+
+  async function loadAnalytics(onlyOverview = false) {
+    try {
+      const data = await api('/api/admin/analytics/summary');
+      const totals = data.totals || { total: 0, today: 0, week: 0 };
+      const overview = document.getElementById('overviewStats');
+      if (overview) {
+        const counts = {
+          projects: state.entries.filter((entry) => sectionSlug(entry.section_id) === 'projects').length,
+          skills: state.entries.filter((entry) => sectionSlug(entry.section_id) === 'skills').length,
+          blog: state.blogPosts.length,
+          messages: state.messages.length,
+          unread: state.messages.filter((message) => !message.read).length,
+          visits: totals.total,
+          today: totals.today,
+          week: totals.week,
+        };
+        overview.innerHTML = [
+          ['Projects', counts.projects],
+          ['Skills', counts.skills],
+          ['Blog posts', counts.blog],
+          ['Messages', counts.messages],
+          ['Unread messages', counts.unread],
+          ['Total visits', counts.visits],
+          ['Visits today', counts.today],
+          ['Visits this week', counts.week],
+        ]
+          .map(
+            ([label, value]) => `
+            <div class="stat-card">
+              <div class="stat-label">${esc(label)}</div>
+              <div class="stat-value">${Number(value) || 0}</div>
+            </div>`,
+          )
+          .join('');
+      }
+      if (onlyOverview) return;
+
+      const totalsEl = document.getElementById('analyticsTotals');
+      if (totalsEl) {
+        totalsEl.innerHTML = [
+          ['Total page views', totals.total],
+          ['Today', totals.today],
+          ['Last 7 days', totals.week],
+        ]
+          .map(
+            ([label, value]) => `
+            <div class="stat-card">
+              <div class="stat-label">${esc(label)}</div>
+              <div class="stat-value">${Number(value) || 0}</div>
+            </div>`,
+          )
+          .join('');
+      }
+
+      const daysEl = document.getElementById('analyticsDays');
+      if (daysEl) {
+        const days = data.days || [];
+        const max = Math.max(1, ...days.map((day) => day.count));
+        daysEl.innerHTML = days.length
+          ? days
+              .map(
+                (day) => `
+              <div class="bar-row">
+                <span class="bar-label">${esc(String(day.day).slice(5))}</span>
+                <span class="bar-track"><span class="bar-fill" style="width:${Math.round((day.count / max) * 100)}%"></span></span>
+                <span class="bar-value">${Number(day.count)}</span>
+              </div>`,
+              )
+              .join('')
+          : '<p class="empty">No visits recorded yet.</p>';
+      }
+
+      const pathsEl = document.getElementById('analyticsPaths');
+      if (pathsEl) {
+        const paths = data.topPaths || [];
+        pathsEl.innerHTML = paths.length
+          ? paths
+              .map(
+                (row) => `
+              <div class="entry-row">
+                <div class="main">
+                  <div class="entry-title">${esc(row.path)}</div>
+                </div>
+                <div class="actions"><span class="badge">${Number(row.count)} views</span></div>
+              </div>`,
+              )
+              .join('')
+          : '<p class="empty">No page views yet.</p>';
+      }
+    } catch (error) {
+      const el = document.getElementById('overviewStats');
+      if (el) el.innerHTML = `<p class="empty">${esc(error.message)}</p>`;
+    }
+  }
+
+  function sectionSlug(sectionId) {
+    return state.sections.find((section) => section.id === sectionId)?.slug || '';
+  }
+
+  function renderOverview() {
+    const list = document.getElementById('overviewMessages');
+    if (!list) return;
+    const recent = state.messages.slice(0, 5);
+    list.innerHTML = recent.length
+      ? recent
+          .map(
+            (message) => `
+          <div class="entry-row">
+            <div class="main">
+              <div class="entry-title">${esc(message.subject || message.name)} ${message.read ? '' : '<span class="badge">New</span>'}</div>
+              <div class="entry-sub">${esc(message.name)} &lt;${esc(message.email)}&gt;</div>
+            </div>
+          </div>`,
+          )
+          .join('')
+      : '<p class="empty">No messages yet.</p>';
+  }
+
+  document.getElementById('refreshOverview')?.addEventListener('click', () => loadAnalytics(true));
+  document.getElementById('refreshAnalytics')?.addEventListener('click', () => loadAnalytics());
+
+  /* ---------------- settings (SEO and appearance) ---------------- */
+
+  async function loadSettings() {
+    try {
+      const data = await api('/api/admin/settings');
+      const settings = data.settings || {};
+      const seoForm = document.getElementById('seoForm');
+      const appearanceForm = document.getElementById('appearanceForm');
+      if (seoForm) {
+        seoForm.elements.site_title.value = settings.site_title || '';
+        seoForm.elements.meta_description.value = settings.meta_description || '';
+      }
+      if (appearanceForm) {
+        appearanceForm.elements.default_theme.value = settings.default_theme === 'dark' ? 'dark' : 'light';
+      }
+    } catch (error) {
+      toast(error.message, true);
+    }
+  }
+
+  document.getElementById('seoForm')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      await api('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          site_title: form.elements.site_title.value,
+          meta_description: form.elements.meta_description.value,
+        }),
+      });
+      toast('SEO settings saved');
+    } catch (error) {
+      toast(error.message, true);
+    }
+  });
+
+  document.getElementById('appearanceForm')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      await api('/api/admin/settings', {
+        method: 'PUT',
+        body: JSON.stringify({ default_theme: form.elements.default_theme.value }),
+      });
+      toast('Appearance saved');
+    } catch (error) {
+      toast(error.message, true);
+    }
+  });
+
   /* ---------------- boot ---------------- */
 
   $$('.side-link').forEach((link) => {
-    link.addEventListener('click', () => switchView(link.dataset.view));
+    link.addEventListener('click', () => switchView(link.dataset.view, link.dataset.section));
   });
 
   (async function boot() {

@@ -16,7 +16,9 @@
   let profile = null;
   let sections = [];
   let blogPosts = [];
+  let settings = {};
   let scrollSpyUpdate = () => {};
+  let openBlogFromLocation = () => {};
 
   /* ---------------- helpers ---------------- */
   const esc = (value) =>
@@ -121,7 +123,7 @@
     };
 
     const renderBlogCard = (entry) => `
-      <article class="glass blog-card reveal">
+      <article class="glass blog-card reveal" data-tags="${esc(Array.isArray(entry.tags) ? entry.tags.join('|') : String(entry.tags || '').split(',').map((tag) => tag.trim()).filter(Boolean).join('|'))}">
         <div class="card-media">
           ${entry.cover_image ? `<img src="${esc(entry.cover_image)}" alt="${esc(entry.title)}" loading="lazy" decoding="async">` : `<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 5"/><circle cx="8.5" cy="8.5" r="1.4"/></svg>`}
         </div>
@@ -223,14 +225,24 @@
       if (!posts.length) {
         return sectionShell(section, emptyState('No blog posts yet. Add your first post from the admin dashboard.'));
       }
+      const tags = [...new Set(posts.flatMap((post) =>
+        Array.isArray(post.tags) ? post.tags : String(post.tags || '').split(',').map((tag) => tag.trim()).filter(Boolean)))].sort();
       return sectionShell(
         section,
-        `<div class="card-grid" id="blogGrid">${posts.map(renderBlogCard).join('')}</div>`,
+        `<div class="project-toolbar">
+           <input type="search" id="blogSearch" class="project-search" placeholder="Search articles by title, summary or tag..." aria-label="Search blog articles">
+           <select id="blogTag" aria-label="Filter by tag">
+             <option value="">All tags</option>
+             ${tags.map((tag) => `<option value="${esc(tag)}">${esc(tag)}</option>`).join('')}
+           </select>
+         </div>
+         <div class="card-grid" id="blogGrid">${posts.map(renderBlogCard).join('')}</div>
+         <p class="empty-inline" id="blogEmpty" hidden>No articles match your search.</p>`,
       );
     },
 
     github(section) {
-      return sectionShell(section, `<div id="githubRepos" class="card-grid"></div>`);
+      return sectionShell(section, `<div id="githubProfile"></div><div id="githubRepos" class="card-grid"></div>`);
     },
 
     about(section) {
@@ -360,7 +372,10 @@
               <p class="card-text" style="margin:0">${updated ? `Updated ${esc(updated)}` : 'Latest version'}</p>
             </div>
           </div>
-          <a class="btn btn-primary" href="${esc(file)}?dl=1">Download resume</a>
+          <div class="resume-actions">
+            <a class="btn btn-ghost" href="${esc(file)}" target="_blank" rel="noopener">Preview resume</a>
+            <a class="btn btn-primary" href="${esc(file)}?dl=1">Download resume</a>
+          </div>
         </div>`,
       );
     },
@@ -390,14 +405,6 @@
 
       const github = safeUrl(profile.githubUrl) || GITHUB_FALLBACK;
 
-      if (!cards.length) {
-        return sectionShell(
-          section,
-          `${emptyState('Add your email and phone number in the dashboard.')}
-           <div class="contact-cta"><a class="btn btn-primary" href="${esc(github)}" target="_blank" rel="noopener noreferrer">${githubIcon()} Visit my GitHub</a></div>`,
-        );
-      }
-
       const formHtml = `
         <form class="contact-form glass reveal" id="contactForm" novalidate>
           <h3 class="card-title">Send a message</h3>
@@ -414,11 +421,11 @@
 
       return sectionShell(
         section,
-        `<div class="contact-grid">${cards.join('')}</div>
-         <div class="contact-cta reveal">
+        `${cards.length ? `<div class="contact-grid">${cards.join('')}</div>` : ''}
+         ${cards.length ? `<div class="contact-cta reveal">
            ${profile.email ? `<a class="btn btn-primary" href="mailto:${esc(profile.email)}">${mailIcon()} Send an email</a>` : ''}
            <a class="btn btn-ghost" href="${esc(github)}" target="_blank" rel="noopener noreferrer">${githubIcon()} GitHub profile</a>
-         </div>
+         </div>` : ''}
          ${formHtml}`,
       );
     },
@@ -482,13 +489,52 @@
     if (techSelect) techSelect.addEventListener('change', apply);
   }
 
+  function setupBlogFilters() {
+    const input = document.getElementById('blogSearch');
+    const grid = document.getElementById('blogGrid');
+    const tagSelect = document.getElementById('blogTag');
+    const empty = document.getElementById('blogEmpty');
+    if (!input || !grid) return;
+    const apply = () => {
+      const term = input.value.trim().toLowerCase();
+      const tag = tagSelect ? tagSelect.value : '';
+      let visible = 0;
+      for (const card of grid.querySelectorAll('.blog-card')) {
+        const tags = (card.dataset.tags || '').split('|').filter(Boolean);
+        const match = card.textContent.toLowerCase().includes(term) && (!tag || tags.includes(tag));
+        card.style.display = match ? '' : 'none';
+        if (match) visible += 1;
+      }
+      if (empty) empty.hidden = visible > 0;
+    };
+    input.addEventListener('input', apply);
+    if (tagSelect) tagSelect.addEventListener('change', apply);
+  }
+
   async function loadGitHubRepos() {
     const container = document.getElementById('githubRepos');
     if (!container) return;
+    const profileEl = document.getElementById('githubProfile');
     try {
       const response = await fetch('/api/github');
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'GitHub unavailable');
+      if (profileEl && data.profile) {
+        const p = data.profile;
+        profileEl.innerHTML = `
+          <div class="glass github-profile reveal">
+            ${p.avatarUrl ? `<img class="github-avatar" src="${esc(p.avatarUrl)}" alt="GitHub avatar of ${esc(p.login)}" width="72" height="72" loading="lazy">` : ''}
+            <div class="github-profile-body">
+              <h3 class="card-title">${esc(p.name || p.login)}</h3>
+              ${p.bio ? `<p class="card-text">${esc(p.bio)}</p>` : ''}
+              <div class="tag-row">
+                <span class="tag">${Number(p.publicRepos) || 0} repositories</span>
+                <span class="tag">${Number(p.followers) || 0} followers</span>
+              </div>
+            </div>
+            <a class="btn btn-ghost btn-sm" href="${esc(p.htmlUrl || data.profileUrl)}" target="_blank" rel="noopener noreferrer">${githubIcon(16)} Follow on GitHub</a>
+          </div>`;
+      }
       if (!data.repos?.length) {
         container.innerHTML = `<div class="empty-state">No public repositories yet. Visit <a href="${esc(data.profileUrl)}" target="_blank" rel="noopener noreferrer">GitHub</a>.</div>`;
         return;
@@ -534,15 +580,17 @@
   }
 
   function render() {
-    document.title = profile?.fullName
-      ? `${profile.fullName} | ${profile.roleTitle || 'Portfolio'}`
-      : document.title;
+    document.title = settings.site_title
+      || (profile?.fullName
+        ? `${profile.fullName} | ${profile.roleTitle || 'Portfolio'}`
+        : document.title);
 
     const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription && profile) {
+    if (metaDescription && (settings.meta_description || profile)) {
       metaDescription.setAttribute(
         'content',
-        `${profile.fullName || ''} - ${profile.roleTitle || ''}. ${profile.college || ''}.`.trim(),
+        settings.meta_description
+          || `${profile.fullName || ''} - ${profile.roleTitle || ''}. ${profile.college || ''}.`.trim(),
       );
     }
     if (profile?.fullName) {
@@ -583,6 +631,16 @@
     root.innerHTML =
       html || `<div class="container"><div class="empty-state" style="margin-top:4rem">Your portfolio is empty. Add content from the admin dashboard.</div></div>`;
 
+    // Apply the site default theme when the visitor has not chosen one.
+    if (!localStorage.getItem('theme') && settings.default_theme === 'dark') {
+      document.documentElement.dataset.theme = 'dark';
+      const themeBtn = document.getElementById('themeToggle');
+      if (themeBtn) {
+        themeBtn.textContent = '\u2600';
+        themeBtn.setAttribute('aria-label', 'Switch to light theme');
+      }
+    }
+
     const fillSelect = (select, values, allLabel) => {
       if (!select) return;
       select.innerHTML = `<option value="">${esc(allLabel)}</option>`;
@@ -607,6 +665,7 @@
     setupScrollSpy();
     setupContactForm();
     setupProjectFilters();
+    setupBlogFilters();
     loadGitHubRepos();
     setupScrollAndNav();
   }
@@ -794,6 +853,44 @@
       ? `<div class="tag-row">${entry.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</div>`
       : '');
 
+    openBlogFromLocation = () => {
+      const match = window.location.pathname.match(/^\/blog\/([^/]+)\/?$/);
+      if (!match) return;
+      const slug = decodeURIComponent(match[1]);
+      const post = blogPosts.find((item) => item.slug === slug);
+      if (!post) return;
+      let tagHtml = '';
+      const rawTags = Array.isArray(post.tags) ? post.tags.join(',') : String(post.tags || '');
+      if (rawTags) {
+        tagHtml = `<div class="tag-row">${rawTags.split(',').map((tag) => `<span class="tag">${esc(tag.trim())}</span>`).join('')}</div>`;
+      }
+      const date = post.created_at
+        ? new Date(post.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+        : '';
+      const articlePath = `/blog/${encodeURIComponent(post.slug)}`;
+      const html = `
+        ${media(post.cover_image, post.title)}
+        <div class="detail-meta">${date ? `<span class="period">${esc(date)}</span>` : ''}${tagHtml}</div>
+        ${post.summary ? `<p class="detail-text">${esc(post.summary)}</p>` : ''}
+        ${post.body ? `<p class="detail-text">${esc(post.body)}</p>` : '<p class="detail-text">This article has no body text yet.</p>'}
+        <div class="detail-actions">
+          <button class="btn btn-ghost btn-sm" type="button" data-copy-link="${esc(articlePath)}">Copy link</button>
+        </div>`;
+      open('Blog post', post.title, html);
+    };
+
+    body.addEventListener('click', async (event) => {
+      const copyBtn = event.target.closest('[data-copy-link]');
+      if (!copyBtn) return;
+      const url = `${window.location.origin}${copyBtn.dataset.copyLink}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Link copied');
+      } catch (error) {
+        window.prompt('Copy this link:', url);
+      }
+    });
+
     root.addEventListener('click', (event) => {
       const trigger = event.target.closest('[data-detail]');
       if (!trigger) return;
@@ -810,11 +907,16 @@
         const date = post.created_at
           ? new Date(post.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
           : '';
+        const articlePath = `/blog/${encodeURIComponent(post.slug)}`;
         const html = `
           ${media(post.cover_image, post.title)}
           <div class="detail-meta">${date ? `<span class="period">${esc(date)}</span>` : ''}${tagHtml}</div>
           ${post.summary ? `<p class="detail-text">${esc(post.summary)}</p>` : ''}
-          ${post.body ? `<p class="detail-text">${esc(post.body)}</p>` : '<p class="detail-text">This article has no body text yet.</p>'}`;
+          ${post.body ? `<p class="detail-text">${esc(post.body)}</p>` : '<p class="detail-text">This article has no body text yet.</p>'}
+          <div class="detail-actions">
+            <a class="btn btn-primary btn-sm" href="${articlePath}">Open article page <span aria-hidden="true">&rarr;</span></a>
+            <button class="btn btn-ghost btn-sm" type="button" data-copy-link="${esc(articlePath)}">Copy link</button>
+          </div>`;
         open('Blog post', post.title, html);
         return;
       }
@@ -832,6 +934,16 @@
         </div>
         ${tags(entry)}
         ${entry.description ? `<p class="detail-text">${esc(entry.description)}</p>` : '<p class="detail-text">No extra description added yet.</p>'}
+        ${[
+          ['Problem statement', entry.problem],
+          ['Proposed solution', entry.solution],
+          ['Architecture', entry.architecture],
+          ['Results', entry.results],
+          ['Future improvements', entry.improvements],
+        ]
+          .filter(([, value]) => value)
+          .map(([label, value]) => `<div class="case-block"><h4>${esc(label)}</h4><p class="detail-text">${esc(value)}</p></div>`)
+          .join('')}
         ${link ? `<div class="detail-actions"><a class="btn btn-primary btn-sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open link <span aria-hidden="true">&rarr;</span></a></div>` : ''}`;
       open(kind === 'certificate' ? 'Certificate' : 'Project', entry.title, html);
     });
@@ -998,6 +1110,7 @@
       const data = await response.json();
       profile = data.profile;
       sections = data.sections || [];
+      settings = data.settings || {};
       try {
         const blogResponse = await fetch('/api/blog-posts', { headers: { Accept: 'application/json' } });
         if (blogResponse.ok) blogPosts = (await blogResponse.json()).blogPosts || [];
@@ -1005,6 +1118,7 @@
         blogPosts = [];
       }
       render();
+      openBlogFromLocation();
       // Privacy-friendly page view count. No IP or personal data is sent.
       fetch('/api/track', {
         method: 'POST',
@@ -1021,8 +1135,17 @@
     }
   }
 
+  function registerServiceWorker() {
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      });
+    }
+  }
+
   setupChrome();
   setupDetails();
   setupCommandPalette();
+  registerServiceWorker();
   load();
 })();

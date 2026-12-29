@@ -54,11 +54,29 @@
       </div>
 
       <nav class="side-nav" aria-label="Dashboard sections">
-        <button class="side-link active" data-view="profile">
-          <span class="ico">&#9776;</span> Profile
+        <button class="side-link active" data-view="overview">
+          <span class="ico">&#9635;</span> Overview
         </button>
-        <button class="side-link" data-view="content">
-          <span class="ico">&#9636;</span> Content
+        <button class="side-link" data-view="profile">
+          <span class="ico">&#9776;</span> Profile &amp; About
+        </button>
+        <button class="side-link" data-view="content" data-section="skills">
+          <span class="ico">&#9889;</span> Skills
+        </button>
+        <button class="side-link" data-view="content" data-section="projects">
+          <span class="ico">&#9636;</span> Projects
+        </button>
+        <button class="side-link" data-view="content" data-section="education">
+          <span class="ico">&#127891;</span> Education
+        </button>
+        <button class="side-link" data-view="content" data-section="certifications">
+          <span class="ico">&#127942;</span> Certifications
+        </button>
+        <button class="side-link" data-view="content" data-section="experience">
+          <span class="ico">&#128188;</span> Experience
+        </button>
+        <button class="side-link" data-view="content" data-section="achievements">
+          <span class="ico">&#11088;</span> Achievements
         </button>
         <button class="side-link" data-view="blog">
           <span class="ico">&#128204;</span> Blog
@@ -104,8 +122,24 @@
 
       <div class="views">
 
+        <!-- Overview -->
+        <section class="view active" data-view-panel="overview">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Portfolio overview</h2>
+              <button class="btn btn-ghost btn-sm" type="button" id="refreshOverview">Refresh</button>
+            </div>
+            <p class="hint">A quick summary of your content and visitor activity.</p>
+            <div class="analytics-grid" id="overviewStats"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Recent messages</h2></div>
+            <div id="overviewMessages" class="entry-list"></div>
+          </div>
+        </section>
+
         <!-- Profile -->
-        <section class="view active" data-view-panel="profile">
+        <section class="view" data-view-panel="profile">
           <form id="profileForm" class="panel">
             <div class="panel-head">
               <h2>Personal details</h2>
@@ -177,6 +211,27 @@
               <label class="field inline">
                 <span>Section</span>
                 <select id="contentSectionSelect"></select>
+              </label>
+              <label class="field inline">
+                <span>Search</span>
+                <input type="search" id="entrySearch" placeholder="Search by title or text" aria-label="Search entries">
+              </label>
+              <label class="field inline">
+                <span>Status</span>
+                <select id="entryStatusFilter" aria-label="Filter entries by status">
+                  <option value="">All statuses</option>
+                  <option value="published">Published</option>
+                  <option value="draft">Draft</option>
+                  <option value="archived">Archived</option>
+                </select>
+              </label>
+              <label class="field inline">
+                <span>Sort</span>
+                <select id="entrySort" aria-label="Sort entries">
+                  <option value="order">Order</option>
+                  <option value="title">Title A-Z</option>
+                  <option value="status">Status</option>
+                </select>
               </label>
               <p class="hint" id="contentHint"></p>
             </div>
@@ -275,6 +330,30 @@
           </div>
 
           <div class="panel">
+            <div class="panel-head"><h2>SEO settings</h2></div>
+            <p class="hint">These values are used for the browser title and search description of the public site.</p>
+            <form id="seoForm" class="narrow">
+              <label class="field"><span>Site title</span><input name="site_title" type="text" maxlength="120" placeholder="Avvari Yuva Sai | Portfolio"></label>
+              <label class="field"><span>Meta description</span><textarea name="meta_description" rows="3" maxlength="300" placeholder="Short description shown in search results."></textarea></label>
+              <button class="btn btn-primary btn-sm" type="submit">Save SEO settings</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h2>Appearance settings</h2></div>
+            <p class="hint">Light theme is the default. Visitors can still switch themes on the public site.</p>
+            <form id="appearanceForm" class="narrow">
+              <label class="field"><span>Default theme for new visitors</span>
+                <select name="default_theme">
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select>
+              </label>
+              <button class="btn btn-primary btn-sm" type="submit">Save appearance</button>
+            </form>
+          </div>
+
+          <div class="panel">
             <div class="panel-head"><h2>Account</h2></div>
             <p class="hint">Signed in as <strong id="settingsUser">-</strong>. Only this account can open the dashboard.</p>
             <button class="btn btn-ghost btn-sm" type="button" id="logoutButton2">Sign out</button>
@@ -321,11 +400,19 @@
           </label>
         </div>
         <div class="grid-2">
-          <label class="field"><span>Order</span><input name="sort" type="number" step="1" placeholder="Automatic"></label>
+                        <label class="field"><span>Order (smaller number shows first)</span><input name="sort" type="number" step="1" placeholder="Automatic"></label>
           <label class="field check-field"><span>Featured (projects)</span>
             <span class="check-row"><input type="checkbox" name="featured"> Show this item first with a Featured badge</span>
           </label>
         </div>
+        <details class="case-study-fields">
+          <summary>Project case study (optional)</summary>
+          <label class="field"><span>Problem statement</span><textarea name="problem" rows="2" maxlength="2000"></textarea></label>
+          <label class="field"><span>Proposed solution</span><textarea name="solution" rows="2" maxlength="2000"></textarea></label>
+          <label class="field"><span>Architecture</span><textarea name="architecture" rows="2" maxlength="2000"></textarea></label>
+          <label class="field"><span>Results</span><textarea name="results" rows="2" maxlength="2000"></textarea></label>
+          <label class="field"><span>Future improvements</span><textarea name="improvements" rows="2" maxlength="2000"></textarea></label>
+        </details>
         <div class="field">
           <span>Image or certificate file</span>
           <div class="upload-actions">

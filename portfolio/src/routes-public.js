@@ -1,6 +1,6 @@
 import express from 'express';
 import qrcode from 'qrcode-generator';
-import { query } from './db.js';
+import { query, DEFAULT_SETTINGS, SETTING_KEYS } from './db.js';
 
 const contactAttempts = new Map();
 const CONTACT_MAX = 5;
@@ -63,6 +63,11 @@ const toEntry = (row) => ({
   proficiency: row.proficiency || null,
   status: row.status || 'published',
   featured: Boolean(row.featured),
+  problem: row.problem || '',
+  solution: row.solution || '',
+  architecture: row.architecture || '',
+  results: row.results || '',
+  improvements: row.improvements || '',
   sort: row.sort,
 });
 
@@ -124,8 +129,14 @@ router.get('/site', async (req, res, next) => {
         entries: entriesBySection.get(section.id) || [],
       }));
 
+    const settingsResult = await query('SELECT key, value FROM settings');
+    const settings = { ...DEFAULT_SETTINGS };
+    for (const row of settingsResult.rows) {
+      if (SETTING_KEYS.includes(row.key)) settings[row.key] = row.value;
+    }
+
     res.set('Cache-Control', 'no-store');
-    res.json({ profile, sections });
+    res.json({ profile, sections, settings });
   } catch (error) {
     next(error);
   }
@@ -255,19 +266,38 @@ router.get('/github', async (req, res, next) => {
     const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'yuva-sai-portfolio' };
     if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
 
-    const response = await fetch(
-      `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`,
-      { headers, signal: AbortSignal.timeout(8000) },
-    );
-    if (!response.ok) {
+    const [profileResponse, reposResponse] = await Promise.all([
+      fetch(`https://api.github.com/users/${encodeURIComponent(username)}`, {
+        headers,
+        signal: AbortSignal.timeout(8000),
+      }),
+      fetch(
+        `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`,
+        { headers, signal: AbortSignal.timeout(8000) },
+      ),
+    ]);
+    if (!reposResponse.ok) {
       return res
-        .status(response.status)
+        .status(reposResponse.status)
         .json({ error: 'GitHub API unavailable', fallback: `https://github.com/${username}` });
     }
-    const repos = await response.json();
+    const repos = await reposResponse.json();
+    const user = profileResponse.ok ? await profileResponse.json() : null;
     const data = {
       username,
       profileUrl: `https://github.com/${username}`,
+      profile: user
+        ? {
+            login: user.login || username,
+            name: user.name || '',
+            bio: user.bio || '',
+            avatarUrl: user.avatar_url || '',
+            htmlUrl: user.html_url || `https://github.com/${username}`,
+            publicRepos: user.public_repos || 0,
+            followers: user.followers || 0,
+            following: user.following || 0,
+          }
+        : null,
       repos: repos
         .filter((repo) => !repo.fork)
         .map((repo) => ({
