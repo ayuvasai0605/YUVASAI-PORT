@@ -686,6 +686,55 @@ Scores are targets, not guarantees.
   9       AI assistant and PWA                 Optional enhancements
   10      Testing and deployment               Verified production release
 
+## 23. Final Portfolio Upgrade Addendum
+
+This addendum records the final upgrade requested for the existing portfolio. It does not replace the earlier requirements. It refines the homepage, project showcase, resume section and contact section.
+
+### Priority 1 - Professional homepage
+
+- Professional hero section with profile image, prominent name, short introduction, animated role text and a professional status indicator.
+- Animated role text cycles through: Cybersecurity Student, Aspiring Software Developer, Technology Enthusiast.
+- Three prominent action buttons: Explore My Projects, Download Resume, Contact Me.
+- Social icons for GitHub and LinkedIn. All buttons and icons must work.
+
+### Priority 2 - Advanced project showcase
+
+- Modern project cards with screenshot or thumbnail, name, short description, technologies, category, development status, GitHub repository button, live demo button when available, and View Details button.
+- Project category filters, search, featured projects, individual detail view, image preview, responsive layout and smooth hover effects.
+- Add, edit, delete and reorder projects through the admin dashboard. No fake project data or links.
+
+### Priority 3 - Professional resume section
+
+- Dedicated resume section with attractive preview, Download Resume PDF button, Open Resume in New Tab button, file name, last updated date, professional download icon, responsive PDF preview where supported, and fallback download link.
+- Admin can upload, replace, preview and remove the resume. Validate file type and size. The download must use the uploaded file.
+
+### Priority 4 - Interactive contact section
+
+- Professional clickable icon cards for Email, Phone, Location, GitHub, LinkedIn, LeetCode and College.
+- Each card has a visible icon, label, contact information or profile URL, external-link indicator where needed, hover animation, blue/violet/cyan accent and rounded design.
+- Email opens mailto, Phone opens tel, Location opens Google Maps for Nandyal, GitHub opens the GitHub profile, LinkedIn opens the LinkedIn profile, LeetCode opens the LeetCode profile, College opens the RGMCET location in Google Maps.
+- The whole card is clickable. Use stored admin data. Hide missing cards. Use safe external links, keyboard focus and focus indicators. Keep the contact form working.
+
+### Visual design
+
+- Light theme by default, optional dark mode, blue, violet and cyan accents, premium appearance, modern Lucide-style icons, fade-up animations, subtle hover effects, sticky navigation, active section indicator, scroll progress bar, consistent typography, clean cards, responsive design.
+- Avoid excessive animation, unnecessary libraries and distracting effects.
+
+### Admin dashboard
+
+- Everything stays editable through the existing admin dashboard. Manage homepage introduction, profile image, professional roles, projects and screenshots, project links and technologies, resume PDF, email and phone, social URLs, location and college details, contact section visibility, button labels and destinations.
+- All changes persist in the existing PostgreSQL database.
+
+### Technical requirements
+
+- Preserve existing Express and PostgreSQL architecture. Do not migrate the database.
+- Preserve authentication and admin permissions. Keep security headers, CSP, CSRF protection and rate limiting.
+- Validate uploads. Protect against XSS and unsafe URLs. Keep SEO metadata and sitemap. Optimize images and loading. Keep essential content if JavaScript fails.
+
+### Testing
+
+- Test all four priorities on desktop, tablet and mobile (390 x 844), keyboard navigation, browser console, network errors, database persistence and admin CRUD operations.
+
 ## 23. Final deliverables
 
 1.  Updated source code.

@@ -60,6 +60,9 @@ CREATE TABLE IF NOT EXISTS entries (
   tags text NOT NULL DEFAULT '',
   image_file_id integer,
   proficiency text,
+  github_url text NOT NULL DEFAULT '',
+  live_url text NOT NULL DEFAULT '',
+  dev_status text NOT NULL DEFAULT '',
   status text NOT NULL DEFAULT 'published',
   featured boolean NOT NULL DEFAULT false,
   problem text NOT NULL DEFAULT '',
@@ -165,7 +168,9 @@ const DEFAULT_SECTIONS = [
 
 /** Creates the tables and inserts the confirmed owner details once. */
 export async function initDatabase() {
+  console.log('INIT: schema start');
   await query(SCHEMA);
+  console.log('INIT: schema done');
   await query(`ALTER TABLE profile ADD COLUMN IF NOT EXISTS leetcode_url text NOT NULL DEFAULT ''`);
   await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS proficiency text`);
   await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'published'`);
@@ -175,6 +180,9 @@ export async function initDatabase() {
   await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS architecture text NOT NULL DEFAULT ''`);
   await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS results text NOT NULL DEFAULT ''`);
   await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS improvements text NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS github_url text NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS live_url text NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS dev_status text NOT NULL DEFAULT ''`);
   await query(`ALTER TABLE blog_posts ADD COLUMN IF NOT EXISTS archived boolean NOT NULL DEFAULT false`);
 
   for (const key of SETTING_KEYS) {
@@ -191,7 +199,7 @@ export async function initDatabase() {
        VALUES (1, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
       [
         'Avvari Yuva Sai',
-        'Cybersecurity Student | Java Developer | Aspiring Security Professional',
+        'Cybersecurity Student | Aspiring Software Developer | Technology Enthusiast',
         'B.Tech',
         'Computer Science and Engineering - Cyber Security',
         'RGMCET, Nandyal',
@@ -214,7 +222,7 @@ export async function initDatabase() {
          github_url = CASE WHEN github_url = '' THEN $5 ELSE github_url END
        WHERE id = 1`,
       [
-        'Cybersecurity Student | Java Developer | Aspiring Security Professional',
+        'Cybersecurity Student | Aspiring Software Developer | Technology Enthusiast',
         'https://www.linkedin.com/in/avvari-yuvasai-91b011327/',
         'https://leetcode.com/u/a6Fx6oPL27/',
         'ayuvasai0605@gmail.com',

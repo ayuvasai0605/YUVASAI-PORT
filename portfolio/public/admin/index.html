@@ -383,6 +383,21 @@
           <label class="field"><span>Tags</span><input name="tags" type="text" maxlength="500" placeholder="Python, Cryptography"></label>
         </div>
         <div class="grid-2">
+          <label class="field"><span>GitHub repository URL</span><input name="github_url" type="url" maxlength="500" placeholder="https://github.com/..."></label>
+          <label class="field"><span>Live demo URL</span><input name="live_url" type="url" maxlength="500" placeholder="https://..."></label>
+        </div>
+        <div class="grid-2">
+          <label class="field"><span>Development status</span>
+            <select name="dev_status">
+              <option value="">Not set</option>
+              <option>Completed</option>
+              <option>In Progress</option>
+              <option>Planned</option>
+            </select>
+          </label>
+          <label class="field"><span>&nbsp;</span><span class="hint">Category is the Subtitle field above.</span></label>
+        </div>
+        <div class="grid-2">
           <label class="field"><span>Status</span>
             <select name="status">
               <option value="published">Published</option>

@@ -569,6 +569,9 @@
     entryForm.elements.period.value = entry ? entry.period : '';
     entryForm.elements.description.value = entry ? entry.description : '';
     entryForm.elements.link.value = entry ? entry.link : '';
+    entryForm.elements.github_url.value = entry ? entry.github_url || '' : '';
+    entryForm.elements.live_url.value = entry ? entry.live_url || '' : '';
+    entryForm.elements.dev_status.value = entry ? entry.dev_status || '' : '';
     entryForm.elements.tags.value = entry ? entry.tags : '';
     entryForm.elements.status.value = entry ? entry.status || 'published' : 'published';
     entryForm.elements.proficiency.value = entry && entry.proficiency ? entry.proficiency : '';
@@ -602,6 +605,9 @@
       period: form.elements.period.value,
       description: form.elements.description.value,
       link: form.elements.link.value,
+      github_url: form.elements.github_url.value,
+      live_url: form.elements.live_url.value,
+      dev_status: form.elements.dev_status.value,
       tags: form.elements.tags.value,
       status: form.elements.status.value,
       proficiency: form.elements.proficiency.value || null,

@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { initDatabase, query } from './db.js';
 import { ensureAdminUser } from './auth.js';
-import publicRoutes from './routes-public.js';
+import publicRoutes, { loadPublicSiteData } from './routes-public.js';
 import adminRoutes from './routes-admin.js';
+import { renderPortfolioHtml, renderNavHtml } from './render-public.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -119,6 +120,46 @@ app.get('/blog/:slug', async (req, res, next) => {
       .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${escapeHtml(description)}$2`)
       .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${escapeHtml(url)}$2`)
       .replace(/<meta property="og:type" content="[^"]*"/, '<meta property="og:type" content="article"');
+    res.set('Cache-Control', 'no-store');
+    res.type('html').send(html);
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get('/', async (req, res, next) => {
+  try {
+    const data = await loadPublicSiteData();
+    const blogResult = await query(
+      "SELECT id, title, slug, summary, body, cover_image, tags, published, archived, created_at, updated_at FROM blog_posts WHERE published = true AND archived = false ORDER BY created_at DESC",
+    );
+    const blogPosts = blogResult.rows;
+    const rendered = renderPortfolioHtml({
+      profile: data.profile,
+      sections: data.sections,
+      settings: data.settings,
+      blogPosts,
+    });
+    const navHtml = renderNavHtml(data.sections);
+    let html = indexTemplate;
+    html = html.replace(
+      '<ul id="navList" class="nav-list"></ul>',
+      `<ul id="navList" class="nav-list">${navHtml}</ul>`,
+    );
+    html = html.replace(
+      /<div id="sectionsRoot" class="sections-root">[\s\S]*?<\/div>\s*<\/main>/,
+      `<div id="sectionsRoot" class="sections-root">\n      ${rendered}\n    </div>\n  </main>`,
+    );
+    html = html.replace('<span id="year"></span>', `<span id="year">${new Date().getFullYear()}</span>`);
+    if (data.profile?.fullName) {
+      html = html.replace('id="footerName">Avvari Yuva Sai', `id="footerName">${escapeHtml(data.profile.fullName)}`);
+    }
+    if (data.settings?.site_title) {
+      html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(data.settings.site_title)}</title>`);
+    }
+    if (data.settings?.meta_description) {
+      html = html.replace(/(<meta name="description" content=")[^"]*(")/, `$1${escapeHtml(data.settings.meta_description)}$2`);
+    }
     res.set('Cache-Control', 'no-store');
     res.type('html').send(html);
   } catch (error) {

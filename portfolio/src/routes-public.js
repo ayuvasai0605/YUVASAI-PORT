@@ -60,6 +60,9 @@ const toEntry = (row) => ({
     : [],
   imageUrl: fileUrl(row.image_file_id),
   imageFileId: row.image_file_id,
+  githubUrl: row.github_url || '',
+  liveUrl: row.live_url || '',
+  devStatus: row.dev_status || '',
   proficiency: row.proficiency || null,
   status: row.status || 'published',
   featured: Boolean(row.featured),
@@ -103,40 +106,45 @@ router.get('/health', async (req, res) => {
   }
 });
 
+export async function loadPublicSiteData() {
+  const profile = await loadProfile();
+  const sectionsResult = await query('SELECT * FROM sections ORDER BY sort, id');
+  const entriesResult = await query(
+    "SELECT * FROM entries WHERE status = 'published' ORDER BY sort, id",
+  );
+
+  const entriesBySection = new Map();
+  for (const entry of entriesResult.rows) {
+    if (!entriesBySection.has(entry.section_id)) entriesBySection.set(entry.section_id, []);
+    entriesBySection.get(entry.section_id).push(toEntry(entry));
+  }
+
+  const sections = sectionsResult.rows
+    .filter((section) => section.visible)
+    .map((section) => ({
+      id: section.id,
+      slug: section.slug,
+      title: section.title,
+      subtitle: section.subtitle,
+      isCore: section.is_core,
+      entries: entriesBySection.get(section.id) || [],
+    }));
+
+  const settingsResult = await query('SELECT key, value FROM settings');
+  const settings = { ...DEFAULT_SETTINGS };
+  for (const row of settingsResult.rows) {
+    if (SETTING_KEYS.includes(row.key)) settings[row.key] = row.value;
+  }
+
+  return { profile, sections, settings };
+}
+
 /** Everything the public page shows. */
 router.get('/site', async (req, res, next) => {
   try {
-    const profile = await loadProfile();
-    const sectionsResult = await query('SELECT * FROM sections ORDER BY sort, id');
-    const entriesResult = await query(
-      "SELECT * FROM entries WHERE status = 'published' ORDER BY sort, id",
-    );
-
-    const entriesBySection = new Map();
-    for (const entry of entriesResult.rows) {
-      if (!entriesBySection.has(entry.section_id)) entriesBySection.set(entry.section_id, []);
-      entriesBySection.get(entry.section_id).push(toEntry(entry));
-    }
-
-    const sections = sectionsResult.rows
-      .filter((section) => section.visible)
-      .map((section) => ({
-        id: section.id,
-        slug: section.slug,
-        title: section.title,
-        subtitle: section.subtitle,
-        isCore: section.is_core,
-        entries: entriesBySection.get(section.id) || [],
-      }));
-
-    const settingsResult = await query('SELECT key, value FROM settings');
-    const settings = { ...DEFAULT_SETTINGS };
-    for (const row of settingsResult.rows) {
-      if (SETTING_KEYS.includes(row.key)) settings[row.key] = row.value;
-    }
-
+    const data = await loadPublicSiteData();
     res.set('Cache-Control', 'no-store');
-    res.json({ profile, sections, settings });
+    res.json({ profile: data.profile, sections: data.sections, settings: data.settings });
   } catch (error) {
     next(error);
   }

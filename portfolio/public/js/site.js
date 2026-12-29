@@ -95,10 +95,13 @@
 
   const renderCard = (entry) => {
     const link = safeUrl(entry.link);
+    const github = safeUrl(entry.githubUrl || entry.link);
+    const live = safeUrl(entry.liveUrl);
     return `
-      <article class="glass project-card reveal${entry.featured ? ' is-featured' : ''}" data-category="${esc(entry.subtitle || '')}" data-tags="${esc(entry.tags.join('|'))}">
+      <article class="glass project-card reveal${entry.featured ? ' is-featured' : ''}" data-category="${esc(entry.subtitle || '')}" data-tags="${esc((entry.tags || []).join('|'))}">
         <div class="card-media">
           ${entry.featured ? '<span class="featured-badge">Featured</span>' : ''}
+          ${entry.devStatus ? `<span class="status-badge">${esc(entry.devStatus)}</span>` : ''}
           ${entry.imageUrl
             ? `<img src="${esc(entry.imageUrl)}" alt="${esc(entry.title)}" loading="lazy" decoding="async">`
             : `<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 5"/><circle cx="8.5" cy="8.5" r="1.4"/></svg>`}
@@ -107,11 +110,11 @@
           <h3 class="card-title">${esc(entry.title)}</h3>
           ${entry.subtitle ? `<p class="card-subtitle">${esc(entry.subtitle)}</p>` : ''}
           ${entry.description ? `<p class="card-text">${esc(entry.description)}</p>` : ''}
-          ${entry.tags.length ? `<div class="tag-row">${entry.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}
-          ${entry.proficiency ? `<span class="proficiency-badge">${esc(entry.proficiency)}</span>` : ''}
+          ${entry.tags?.length ? `<div class="tag-row">${entry.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}
           <div class="card-footer">
-            <button class="card-link card-detail" type="button" data-detail="project" data-id="${entry.id}">View details <span aria-hidden="true">&rarr;</span></button>
-            ${link ? `<a class="card-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${githubIcon(16)} Open link</a>` : ''}
+            <button class="card-link card-detail" type="button" data-detail="project" data-id="${entry.id}">View Details <span aria-hidden="true">&rarr;</span></button>
+            ${github ? `<a class="card-link" href="${esc(github)}" target="_blank" rel="noopener noreferrer">${githubIcon(16)} GitHub</a>` : ''}
+            ${live ? `<a class="card-link" href="${esc(live)}" target="_blank" rel="noopener noreferrer">Live Demo</a>` : ''}
           </div>
         </div>
       </article>`;
@@ -187,6 +190,8 @@
         profile.graduation ? `Class of ${profile.graduation}` : '',
       ].filter(Boolean);
       const intro = profile.tagline || (profile.about ? profile.about.slice(0, 190) : '');
+      const roles = (profile.roleTitle || '').split(/[|,]/).map((item) => item.trim()).filter(Boolean);
+      const firstRole = roles[0] || profile.roleTitle || '';
 
       return `
         <section class="hero section" id="${esc(section.slug)}" data-section="${esc(section.slug)}">
@@ -197,15 +202,18 @@
                 ${esc([profile.degree, profile.branch].filter(Boolean).join(' - ') || 'Personal portfolio')}
               </span>
               <h1 class="hero-name reveal">${esc(name)}</h1>
-              ${profile.roleTitle ? `<p class="hero-role reveal">${esc(profile.roleTitle)}</p>` : ''}
+              ${firstRole ? `<p class="hero-role reveal"><span class="role-rotator" data-roles="${esc(roles.join('|'))}">${esc(firstRole)}</span></p>` : ''}
               ${intro ? `<p class="hero-tagline reveal">${esc(intro)}</p>` : ''}
               ${facts.length ? `<div class="hero-facts reveal">${facts.map((fact) => `<span class="fact-chip">${esc(fact)}</span>`).join('')}</div>` : ''}
               <div class="hero-actions reveal">
-                <a class="btn btn-primary" href="#projects">View my projects</a>
-                ${profile.resumeUrl ? `<a class="btn btn-ghost" href="${esc(profile.resumeUrl)}?dl=1">Download resume</a>` : ''}
-                <a class="btn btn-ghost" href="${esc(github)}" target="_blank" rel="noopener noreferrer">${githubIcon()} GitHub</a>
-                ${profile.linkedinUrl ? `<a class="btn btn-ghost" href="${esc(safeUrl(profile.linkedinUrl))}" target="_blank" rel="noopener noreferrer">${linkedinIcon()} LinkedIn</a>` : ''}
-                ${profile.leetcodeUrl ? `<a class="btn btn-ghost" href="${esc(safeUrl(profile.leetcodeUrl))}" target="_blank" rel="noopener noreferrer">${leetcodeIcon()} LeetCode</a>` : ''}
+                <a class="btn btn-primary" href="#projects">Explore My Projects</a>
+                ${profile.resumeUrl ? `<a class="btn btn-ghost" href="${esc(profile.resumeUrl)}?dl=1">Download Resume</a>` : ''}
+                <a class="btn btn-ghost" href="#contact">Contact Me</a>
+              </div>
+              <div class="hero-socials reveal">
+                <a class="social-icon" href="${esc(github)}" target="_blank" rel="noopener noreferrer" aria-label="GitHub">${githubIcon(20)}</a>
+                ${profile.linkedinUrl ? `<a class="social-icon" href="${esc(safeUrl(profile.linkedinUrl))}" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">${linkedinIcon(20)}</a>` : ''}
+                ${profile.leetcodeUrl ? `<a class="social-icon" href="${esc(safeUrl(profile.leetcodeUrl))}" target="_blank" rel="noopener noreferrer" aria-label="LeetCode">${leetcodeIcon(20)}</a>` : ''}
               </div>
             </div>
             <div class="hero-visual reveal">
@@ -376,9 +384,13 @@
               <p class="card-text" style="margin:0">${updated ? `Updated ${esc(updated)}` : 'Latest version'}</p>
             </div>
           </div>
+          <div class="resume-preview">
+            <iframe src="${esc(file)}" title="Resume preview" loading="lazy"></iframe>
+            <p class="hint">If the preview does not load, use the buttons below.</p>
+          </div>
           <div class="resume-actions">
-            <a class="btn btn-ghost" href="${esc(file)}" target="_blank" rel="noopener">Preview resume</a>
-            <a class="btn btn-primary" href="${esc(file)}?dl=1">Download resume</a>
+            <a class="btn btn-ghost" href="${esc(file)}" target="_blank" rel="noopener">Open in new tab</a>
+            <a class="btn btn-primary" href="${esc(file)}?dl=1">Download Resume</a>
           </div>
         </div>`,
       );
@@ -386,12 +398,24 @@
 
     contact(section) {
       const cards = [];
-      const add = (label, value, href) => {
+      const phoneIcon = (size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.3 1.8.6 2.6a2 2 0 01-.5 2.1L8 9.9a16 16 0 006 6l1.5-1.3a2 2 0 012.1-.4c.8.3 1.7.5 2.6.6A2 2 0 0122 16.9z"/></svg>`;
+      const locationIcon = (size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>`;
+      const collegeIcon = (size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10L12 4 2 10l10 6 10-6z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>`;
+      const externalIcon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>`;
+
+      const add = (label, value, href, icon, external = false) => {
         if (!value) return;
-        const inner = `<span class="contact-label">${esc(label)}</span><span class="contact-value">${esc(value)}</span>`;
-        if (href && href !== '#') {
+        const externalMark = external ? `<span class="external-indicator" aria-hidden="true">${externalIcon}</span>` : '';
+        const inner = `
+          <span class="contact-icon" aria-hidden="true">${icon}</span>
+          <span class="contact-body">
+            <span class="contact-label">${esc(label)}</span>
+            <span class="contact-value">${esc(value)}</span>
+          </span>
+          ${externalMark}`;
+        if (href) {
           cards.push(`
-          <a class="glass contact-card reveal" href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ''}>
+          <a class="glass contact-card reveal" href="${esc(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>
             ${inner}
           </a>`);
         } else {
@@ -399,13 +423,14 @@
         }
       };
 
-      add('Email', profile.email, `mailto:${profile.email}`);
-      add('Phone', profile.phone, `tel:${String(profile.phone).replace(/[^+\d]/g, '')}`);
-      add('Location', profile.location, '');
-      add('GitHub', 'github.com/ayuvasai0605', safeUrl(profile.githubUrl) || GITHUB_FALLBACK);
-      add('LinkedIn', profile.linkedinUrl ? 'linkedin.com/in/avvari-yuvasai' : '', safeUrl(profile.linkedinUrl));
-      add('LeetCode', profile.leetcodeUrl ? 'leetcode.com/u/a6Fx6oPL27' : '', safeUrl(profile.leetcodeUrl));
-      add('College', profile.college, '');
+      if (profile.email) add('Email', profile.email, `mailto:${profile.email}`, mailIcon(20), false);
+      if (profile.phone) add('Phone', profile.phone, `tel:${String(profile.phone).replace(/[^+\d]/g, '')}`, phoneIcon(20), false);
+      if (profile.location) add('Location', profile.location, `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.location)}`, locationIcon(20), true);
+      const githubUrl = safeUrl(profile.githubUrl) || GITHUB_FALLBACK;
+      add('GitHub', profile.githubUrl ? 'GitHub profile' : '', githubUrl, githubIcon(20), true);
+      if (profile.linkedinUrl) add('LinkedIn', 'LinkedIn profile', safeUrl(profile.linkedinUrl), linkedinIcon(20), true);
+      if (profile.leetcodeUrl) add('LeetCode', 'LeetCode profile', safeUrl(profile.leetcodeUrl), leetcodeIcon(20), true);
+      if (profile.college) add('College', profile.college, `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.college + ' ' + (profile.location || 'Nandyal'))}`, collegeIcon(20), true);
 
       const github = safeUrl(profile.githubUrl) || GITHUB_FALLBACK;
 
@@ -572,6 +597,23 @@
     );
   }
 
+  function animateRoleText() {
+    const rotator = document.querySelector('.role-rotator');
+    if (!rotator) return;
+    const roles = String(rotator.dataset.roles || '').split('|').map((item) => item.trim()).filter(Boolean);
+    if (roles.length < 2) return;
+    let index = 0;
+    rotator.style.transition = 'opacity 200ms ease';
+    setInterval(() => {
+      index = (index + 1) % roles.length;
+      rotator.style.opacity = '0';
+      setTimeout(() => {
+        rotator.textContent = roles[index];
+        rotator.style.opacity = '1';
+      }, 200);
+    }, 2600);
+  }
+
   /* ---------------- page assembly ---------------- */
   function renderNav() {
     const items = sections
@@ -665,6 +707,7 @@
     fillSelect(document.getElementById('projectTech'), [...technologies].sort(), 'All technologies');
 
     renderNav();
+    animateRoleText();
     observeReveals();
     setupScrollSpy();
     setupContactForm();
@@ -732,6 +775,7 @@
       revealNodes.forEach((node) => node.classList.add('in'));
       return;
     }
+    revealNodes.forEach((node) => node.classList.add('pending'));
     // Stagger delays per parent group.
     const groups = new Map();
     revealNodes.forEach((node) => {

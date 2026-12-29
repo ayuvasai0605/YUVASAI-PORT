@@ -64,12 +64,12 @@
       </nav>
 
       <div class="header-actions">
-        <button class="cmd-toggle" id="cmdToggle" aria-label="Open quick navigation" title="Quick navigation (Ctrl+K)" type="button">
+        <button class="cmd-toggle js-only" id="cmdToggle" aria-label="Open quick navigation" title="Quick navigation (Ctrl+K)" type="button">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         </button>
-        <button class="theme-toggle" id="themeToggle" aria-label="Switch to dark theme" type="button">☾</button>
-        <button class="qr-toggle" id="qrToggle" aria-label="Show QR code" type="button">QR</button>
-        <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav">
+        <button class="theme-toggle js-only" id="themeToggle" aria-label="Switch to dark theme" type="button">☾</button>
+        <button class="qr-toggle js-only" id="qrToggle" aria-label="Show QR code" type="button">QR</button>
+        <button class="nav-toggle js-only" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav">
           <span></span><span></span><span></span>
         </button>
       </div>
@@ -78,14 +78,15 @@
   </header>
 
   <main id="main">
-    <div id="sectionsRoot" class="sections-root">
-      <div class="container loading-wrap" id="loadingState">
-        <div class="skeleton skeleton-hero"></div>
-        <div class="skeleton-row">
-          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+    <div id="sectionsRoot" class="sections-root"></div>
+    <noscript>
+      <div class="container" style="padding:2rem 0">
+        <div class="empty-state">
+          <strong>JavaScript is disabled</strong>
+          You are viewing a readable version of this portfolio. Search, filters, the contact form, the AI assistant, and animations require JavaScript.
         </div>
       </div>
-    </div>
+    </noscript>
   </main>
 
   <footer class="site-footer reveal">
@@ -160,7 +161,7 @@
   </div>
 
   <!-- AI portfolio assistant -->
-  <button class="assistant-toggle" id="assistantToggle" type="button" aria-label="Open portfolio assistant">Ask</button>
+  <button class="assistant-toggle js-only" id="assistantToggle" type="button" aria-label="Open portfolio assistant">Ask</button>
   <div class="assistant-panel" id="assistantPanel" hidden>
     <div class="assistant-head">
       <strong>Portfolio assistant</strong>

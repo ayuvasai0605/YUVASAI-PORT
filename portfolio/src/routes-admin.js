@@ -344,8 +344,8 @@ admin.post('/entries', async (req, res, next) => {
     const result = await query(
       `INSERT INTO entries
          (section_id, title, subtitle, description, period, link, tags, image_file_id, proficiency, status, featured, sort,
-          problem, solution, architecture, results, improvements)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING *`,
+          problem, solution, architecture, results, improvements, github_url, live_url, dev_status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20) RETURNING *`,
       [
         sectionId,
         text(body.title, 200),
@@ -364,6 +364,9 @@ admin.post('/entries', async (req, res, next) => {
         text(body.architecture, 2000),
         text(body.results, 2000),
         text(body.improvements, 2000),
+        text(body.github_url, 500),
+        text(body.live_url, 500),
+        text(body.dev_status, 80),
       ],
     );
     res.status(201).json({ ok: true, entry: result.rows[0] });
@@ -400,6 +403,9 @@ admin.put('/entries/:id', async (req, res, next) => {
     if (body.architecture !== undefined) push('architecture', text(body.architecture, 2000));
     if (body.results !== undefined) push('results', text(body.results, 2000));
     if (body.improvements !== undefined) push('improvements', text(body.improvements, 2000));
+    if (body.github_url !== undefined) push('github_url', text(body.github_url, 500));
+    if (body.live_url !== undefined) push('live_url', text(body.live_url, 500));
+    if (body.dev_status !== undefined) push('dev_status', text(body.dev_status, 80));
     if (body.sort !== undefined) push('sort', Number(body.sort) || 0);
     params.push(id);
     const setSql = sets.length ? sets.join(', ') + ', updated_at = now()' : 'updated_at = now()';
@@ -747,8 +753,9 @@ admin.post('/restore', async (req, res, next) => {
       await client.query(
         `INSERT INTO entries
            (id, section_id, title, subtitle, description, period, link, tags, image_file_id,
-            proficiency, status, featured, sort, problem, solution, architecture, results, improvements)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
+            proficiency, status, featured, sort, problem, solution, architecture, results, improvements,
+            github_url, live_url, dev_status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
         [
           Number(entry.id),
           Number(entry.section_id),
@@ -768,6 +775,9 @@ admin.post('/restore', async (req, res, next) => {
           text(entry.architecture, 2000),
           text(entry.results, 2000),
           text(entry.improvements, 2000),
+          text(entry.github_url, 500),
+          text(entry.live_url, 500),
+          text(entry.dev_status, 80),
         ],
       );
     }
