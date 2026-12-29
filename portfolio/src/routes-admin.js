@@ -52,7 +52,6 @@ const ALLOWED_MIME = [
   'image/jpeg',
   'image/webp',
   'image/gif',
-  'image/svg+xml',
   'application/pdf',
   'application/msword',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -314,6 +313,10 @@ admin.post('/entries', async (req, res, next) => {
       'SELECT COALESCE(MAX(sort), 0) + 10 AS next FROM entries WHERE section_id = $1',
       [sectionId],
     );
+    const requestedSort = body.sort === undefined || body.sort === '' || body.sort === null
+      ? null
+      : Number(body.sort);
+    const sortValue = Number.isFinite(requestedSort) ? Math.trunc(requestedSort) : max.rows[0].next;
     const result = await query(
       `INSERT INTO entries
          (section_id, title, subtitle, description, period, link, tags, image_file_id, proficiency, status, featured, sort)
@@ -330,7 +333,7 @@ admin.post('/entries', async (req, res, next) => {
         parsed.proficiency,
         parsed.status,
         parsed.featured,
-        max.rows[0].next,
+        sortValue,
       ],
     );
     res.status(201).json({ ok: true, entry: result.rows[0] });
@@ -397,7 +400,7 @@ admin.post('/files', async (req, res, next) => {
     const cleanMime = text(mime, 120) || 'application/octet-stream';
     if (!ALLOWED_MIME.includes(cleanMime)) {
       return res.status(400).json({
-        error: 'Allowed files: images (PNG, JPG, WEBP, GIF, SVG), PDF, DOC, DOCX.',
+        error: 'Allowed files: images (PNG, JPG, WEBP, GIF), PDF, DOC, DOCX.',
       });
     }
     const base64 = data.includes(',') ? data.split(',').pop() : data;
@@ -431,12 +434,10 @@ admin.delete('/files/:id', async (req, res, next) => {
   }
 });
 
-/* ---------- Contact messages ---------- */
+/* ---------- Blog posts ---------- */
 admin.get('/blog-posts', async (req, res, next) => {
   try {
-    const result = await query(
-      'SELECT id, title, slug, summary, cover_image, tags, published, created_at FROM blog_posts ORDER BY created_at DESC'
-    );
+    const result = await query('SELECT * FROM blog_posts ORDER BY created_at DESC, id DESC');
     res.json({ blogPosts: result.rows });
   } catch (error) {
     next(error);
@@ -446,13 +447,24 @@ admin.get('/blog-posts', async (req, res, next) => {
 admin.post('/blog-posts', async (req, res, next) => {
   try {
     const body = req.body || {};
-    const slug = body.slugify ? slugify(body.title) : slugify(body.title);
+    const title = text(body.title, 200).trim();
+    if (!title) return res.status(400).json({ error: 'A title is required.' });
+    let slug = slugify(body.slug || title);
     const exists = await query('SELECT 1 FROM blog_posts WHERE slug = $1', [slug]);
     if (exists.rowCount > 0) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
     const result = await query(
-      `INSERT INTO blog_posts (title, slug, summary, body, cover_image, tags, published)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [text(body.title, 200), slug, text(body.summary, 500), text(body.body, 10000), text(body.cover_image, 500), text(body.tags, 500), Boolean(body.published)],
+      `INSERT INTO blog_posts (title, slug, summary, body, cover_image, tags, published, archived)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+      [
+        title,
+        slug,
+        text(body.summary, 500),
+        text(body.body, 10000),
+        text(body.cover_image, 500),
+        text(body.tags, 500),
+        Boolean(body.published),
+        Boolean(body.archived),
+      ],
     );
     res.status(201).json({ ok: true, blogPost: result.rows[0] });
   } catch (error) {
@@ -465,34 +477,37 @@ admin.put('/blog-posts/:id', async (req, res, next) => {
     const id = intOrNull(req.params.id);
     if (!id) return res.status(400).json({ error: 'Bad blog post id.' });
     const body = req.body || {};
-    const slug = body.slugify ? slugify(body.title) : slugify(body.title);
-    const exists = await query(`SELECT 1 FROM blog_posts WHERE slug = $1 AND id != $2`, [slug, id]);
-    if (exists.rowCount > 0) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+    const current = await query('SELECT * FROM blog_posts WHERE id = $1', [id]);
+    if (current.rowCount === 0) return res.status(404).json({ error: 'Blog post not found.' });
+    const existing = current.rows[0];
+
+    const title = body.title === undefined ? existing.title : text(body.title, 200).trim() || 'Untitled';
+    // Keep the current slug when only flags change (for example Publish or Archive).
+    let slug = existing.slug;
+    if (body.slug !== undefined) slug = slugify(body.slug || title);
+    else if (body.title !== undefined) slug = slugify(title);
+    if (slug !== existing.slug) {
+      const clash = await query('SELECT 1 FROM blog_posts WHERE slug = $1 AND id != $2', [slug, id]);
+      if (clash.rowCount > 0) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+    }
+
     const result = await query(
       `UPDATE blog_posts SET
-         title = COALESCE($1, title),
-         slug = $2,
-         summary = COALESCE($3, summary),
-         body = COALESCE($4, body),
-         cover_image = COALESCE($5, cover_image),
-         tags = COALESCE($6, tags),
-         published = COALESCE($7, published),
-         archived = COALESCE($8, archived),
-         updated_at = now()
+         title = $1, slug = $2, summary = $3, body = $4, cover_image = $5, tags = $6,
+         published = $7, archived = $8, updated_at = now()
        WHERE id = $9 RETURNING *`,
       [
-        body.title === undefined ? null : text(body.title, 200) || 'Untitled',
+        title,
         slug,
-        body.summary === undefined ? null : text(body.summary, 500),
-        body.body === undefined ? null : text(body.body, 10000),
-        body.cover_image === undefined ? null : text(body.cover_image, 500),
-        body.tags === undefined ? null : text(body.tags, 500),
-        body.published === undefined ? null : Boolean(body.published),
-        body.archived === undefined ? null : Boolean(body.archived),
+        body.summary === undefined ? existing.summary : text(body.summary, 500),
+        body.body === undefined ? existing.body : text(body.body, 10000),
+        body.cover_image === undefined ? existing.cover_image : text(body.cover_image, 500),
+        body.tags === undefined ? existing.tags : text(body.tags, 500),
+        body.published === undefined ? existing.published : Boolean(body.published),
+        body.archived === undefined ? existing.archived : Boolean(body.archived),
         id,
       ],
     );
-    if (result.rowCount === 0) return res.status(404).json({ error: 'Blog post not found.' });
     res.json({ ok: true, blogPost: result.rows[0] });
   } catch (error) {
     next(error);
@@ -510,17 +525,36 @@ admin.delete('/blog-posts/:id', async (req, res, next) => {
   }
 });
 
-admin.get('/analytics', async (req, res, next) => {
+/* ---------- Analytics summary ---------- */
+admin.get('/analytics/summary', async (req, res, next) => {
   try {
-    // Simple page view tracking endpoint
-    const { ip } = req.body || {};
-    const ua = req.get('User-Agent') || '';
-    const url = req.originalUrl || req.url;
-
-    // Store analytics event (basic - just log it)
-    console.log('Analytics:', { ip, ua, url, timestamp: new Date().toISOString() });
-
-    res.json({ ok: true, tracked: true });
+    const totalResult = await query(
+      `SELECT count(*)::int AS total,
+              count(*) FILTER (WHERE created_at >= now() - interval '1 day')::int AS today,
+              count(*) FILTER (WHERE created_at >= now() - interval '7 days')::int AS week
+         FROM analytics_events`,
+    );
+    const daysResult = await query(
+      `SELECT to_char(created_at::date, 'YYYY-MM-DD') AS day, count(*)::int AS count
+         FROM analytics_events
+        WHERE created_at >= now() - interval '6 days'
+        GROUP BY 1 ORDER BY 1`,
+    );
+    const topResult = await query(
+      `SELECT path, count(*)::int AS count
+         FROM analytics_events
+        GROUP BY path ORDER BY count DESC, path LIMIT 8`,
+    );
+    const byDay = new Map(daysResult.rows.map((row) => [row.day, row.count]));
+    const days = [];
+    for (let i = 6; i >= 0; i -= 1) {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      const key = date.toISOString().slice(0, 10);
+      days.push({ day: key, count: byDay.get(key) || 0 });
+    }
+    const totals = totalResult.rows[0] || { total: 0, today: 0, week: 0 };
+    res.json({ totals, days, topPaths: topResult.rows });
   } catch (error) {
     next(error);
   }
@@ -565,17 +599,19 @@ admin.get('/backup', async (req, res, next) => {
     const profile = await query('SELECT * FROM profile WHERE id = 1');
     const sections = await query('SELECT * FROM sections ORDER BY id');
     const entries = await query('SELECT * FROM entries ORDER BY id');
+    const blogPosts = await query('SELECT * FROM blog_posts ORDER BY id');
     const files = await query('SELECT id, name, mime, size, data FROM files ORDER BY id');
     res.setHeader(
       'Content-Disposition',
       `attachment; filename="portfolio-backup-${new Date().toISOString().slice(0, 10)}.json"`,
     );
     res.json({
-      version: 1,
+      version: 2,
       exported_at: new Date().toISOString(),
       profile: profile.rows[0],
       sections: sections.rows,
       entries: entries.rows,
+      blogPosts: blogPosts.rows,
       files: files.rows.map((file) => ({ ...file, data: file.data.toString('base64') })),
     });
   } catch (error) {
@@ -594,6 +630,7 @@ admin.post('/restore', async (req, res, next) => {
     await client.query('DELETE FROM entries');
     await client.query('DELETE FROM sections');
     await client.query('DELETE FROM files');
+    if (Array.isArray(backup.blogPosts)) await client.query('DELETE FROM blog_posts');
 
     for (const file of backup.files || []) {
       await client.query(
@@ -627,8 +664,9 @@ admin.post('/restore', async (req, res, next) => {
     for (const entry of backup.entries) {
       await client.query(
         `INSERT INTO entries
-           (id, section_id, title, subtitle, description, period, link, tags, image_file_id, sort)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+           (id, section_id, title, subtitle, description, period, link, tags, image_file_id,
+            proficiency, status, featured, sort)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
         [
           Number(entry.id),
           Number(entry.section_id),
@@ -639,7 +677,31 @@ admin.post('/restore', async (req, res, next) => {
           text(entry.link, 500),
           text(entry.tags, 500),
           intOrNull(entry.image_file_id),
+          PROFICIENCIES.includes(entry.proficiency) ? entry.proficiency : null,
+          ENTRY_STATUSES.includes(entry.status) ? entry.status : 'published',
+          Boolean(entry.featured),
           Number(entry.sort) || 0,
+        ],
+      );
+    }
+
+    for (const post of backup.blogPosts || []) {
+      await client.query(
+        `INSERT INTO blog_posts
+           (id, title, slug, summary, body, cover_image, tags, published, archived, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10, now()), COALESCE($11, now()))`,
+        [
+          Number(post.id),
+          text(post.title, 200) || 'Untitled',
+          slugify(post.slug || post.title),
+          text(post.summary, 500),
+          text(post.body, 10000),
+          text(post.cover_image, 500),
+          text(post.tags, 500),
+          Boolean(post.published),
+          Boolean(post.archived),
+          post.created_at || null,
+          post.updated_at || null,
         ],
       );
     }
@@ -680,6 +742,9 @@ admin.post('/restore', async (req, res, next) => {
     );
     await client.query(
       `SELECT setval('files_id_seq', GREATEST((SELECT COALESCE(MAX(id), 1) FROM files), 1))`,
+    );
+    await client.query(
+      `SELECT setval('blog_posts_id_seq', GREATEST((SELECT COALESCE(MAX(id), 1) FROM blog_posts), 1))`,
     );
     await client.query('COMMIT');
     res.json({ ok: true });

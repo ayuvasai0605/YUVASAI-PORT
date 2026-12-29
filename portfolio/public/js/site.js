@@ -94,8 +94,9 @@
   const renderCard = (entry) => {
     const link = safeUrl(entry.link);
     return `
-      <article class="glass project-card reveal" data-category="${esc(entry.subtitle || "")}">
+      <article class="glass project-card reveal${entry.featured ? ' is-featured' : ''}" data-category="${esc(entry.subtitle || '')}" data-tags="${esc(entry.tags.join('|'))}">
         <div class="card-media">
+          ${entry.featured ? '<span class="featured-badge">Featured</span>' : ''}
           ${entry.imageUrl
             ? `<img src="${esc(entry.imageUrl)}" alt="${esc(entry.title)}" loading="lazy" decoding="async">`
             : `<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 5"/><circle cx="8.5" cy="8.5" r="1.4"/></svg>`}
@@ -106,42 +107,50 @@
           ${entry.description ? `<p class="card-text">${esc(entry.description)}</p>` : ''}
           ${entry.tags.length ? `<div class="tag-row">${entry.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}
           ${entry.proficiency ? `<span class="proficiency-badge">${esc(entry.proficiency)}</span>` : ''}
-          ${link ? `<div class="card-footer"><a class="card-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${githubIcon(16)} View project <span aria-hidden="true">&rarr;</span></a></div>` : ''}
+          <div class="card-footer">
+            <button class="card-link card-detail" type="button" data-detail="project" data-id="${entry.id}">View details <span aria-hidden="true">&rarr;</span></button>
+            ${link ? `<a class="card-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${githubIcon(16)} Open link</a>` : ''}
+          </div>
         </div>
       </article>`;
   };
 
-    const renderBlogCard = (entry) => {
-      const link = safeUrl(entry.link);
-      return `
-        <article class="glass blog-card reveal">
-          <div class="card-media">
-            ${entry.cover_image ? `<img src="${esc(entry.cover_image)}" alt="${esc(entry.title)}" loading="lazy" decoding="async">` : `<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 5"/><circle cx="8.5" cy="8.5" r="1.4"/></svg>`}
-          </div>
-          <div class="card-body">
-            <h3 class="card-title">${esc(entry.title)}</h3>
-            ${entry.summary ? `<p class="card-text">${esc(entry.summary)}</p>` : ''}
-            <div class="tag-row">
-              ${(() => { const raw = Array.isArray(entry.tags) ? entry.tags.join(',') : String(entry.tags || ''); return raw ? raw.split(',').map((tag) => `<span class="tag">${esc(tag.trim())}</span>`).join('') : ''; })()}
-            </div>
-            ${link ? `<div class="card-footer"><a class="card-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Read <span aria-hidden="true">&rarr;</span></a></div>` : ''}
-          </div>
-        </article>`;
+    const tagList = (entry) => {
+      const raw = Array.isArray(entry.tags) ? entry.tags.join(',') : String(entry.tags || '');
+      return raw ? raw.split(',').map((tag) => `<span class="tag">${esc(tag.trim())}</span>`).join('') : '';
     };
+
+    const renderBlogCard = (entry) => `
+      <article class="glass blog-card reveal">
+        <div class="card-media">
+          ${entry.cover_image ? `<img src="${esc(entry.cover_image)}" alt="${esc(entry.title)}" loading="lazy" decoding="async">` : `<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 5"/><circle cx="8.5" cy="8.5" r="1.4"/></svg>`}
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">${esc(entry.title)}</h3>
+          ${entry.summary ? `<p class="card-text">${esc(entry.summary)}</p>` : ''}
+          <div class="tag-row">${tagList(entry)}</div>
+          <div class="card-footer">
+            <button class="card-link card-detail" type="button" data-detail="blog" data-slug="${esc(entry.slug || '')}">Read article <span aria-hidden="true">&rarr;</span></button>
+          </div>
+        </div>
+      </article>`;
 
     const renderCertificateCard = (entry) => {
       const link = safeUrl(entry.link);
       return `
         <article class="glass project-card reveal">
           <div class="card-media">
-            ${entry.cover_image ? `<img src="${esc(entry.cover_image)}" alt="${esc(entry.title)}" loading="lazy" decoding="async">` : `<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 5"/><circle cx="8.5" cy="8.5" r="1.4"/></svg>`}
+            ${entry.imageUrl ? `<img src="${esc(entry.imageUrl)}" alt="${esc(entry.title)}" loading="lazy" decoding="async">` : `<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 5"/><circle cx="8.5" cy="8.5" r="1.4"/></svg>`}
           </div>
           <div class="card-body">
             <h3 class="card-title">${esc(entry.title)}</h3>
             ${entry.subtitle ? `<p class="card-subtitle">${esc(entry.subtitle)}</p>` : ''}
             ${entry.description ? `<p class="card-text">${esc(entry.description)}</p>` : ''}
             ${entry.tags.length ? `<div class="tag-row">${entry.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}
-            ${link ? `<div class="card-footer"><a class="card-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">View certificate <span aria-hidden="true">&rarr;</span></a></div>` : ''}
+            <div class="card-footer">
+              <button class="card-link card-detail" type="button" data-detail="certificate" data-id="${entry.id}">View details <span aria-hidden="true">&rarr;</span></button>
+              ${link ? `<a class="card-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Verify link</a>` : ''}
+            </div>
           </div>
         </article>`;
     };
@@ -175,6 +184,7 @@
         profile.college,
         profile.graduation ? `Class of ${profile.graduation}` : '',
       ].filter(Boolean);
+      const intro = profile.tagline || (profile.about ? profile.about.slice(0, 190) : '');
 
       return `
         <section class="hero section" id="${esc(section.slug)}" data-section="${esc(section.slug)}">
@@ -182,10 +192,11 @@
             <div class="hero-copy">
               <span class="hero-badge reveal">
                 <span class="pulse-dot" aria-hidden="true"></span>
-                ${esc(profile.roleTitle || 'Open to opportunities')}
+                ${esc([profile.degree, profile.branch].filter(Boolean).join(' - ') || 'Personal portfolio')}
               </span>
               <h1 class="hero-name reveal">${esc(name)}</h1>
-              ${profile.tagline ? `<p class="hero-role reveal">${esc(profile.tagline)}</p>` : ''}
+              ${profile.roleTitle ? `<p class="hero-role reveal">${esc(profile.roleTitle)}</p>` : ''}
+              ${intro ? `<p class="hero-tagline reveal">${esc(intro)}</p>` : ''}
               ${facts.length ? `<div class="hero-facts reveal">${facts.map((fact) => `<span class="fact-chip">${esc(fact)}</span>`).join('')}</div>` : ''}
               <div class="hero-actions reveal">
                 <a class="btn btn-primary" href="#projects">View my projects</a>
@@ -204,16 +215,6 @@
             </div>
           </div>
         </section>`;
-    },
-
-    certificates(section) {
-      if (!section.entries.length) {
-        return sectionShell(section, emptyState('Upload certificates from the dashboard.'));
-      }
-      return sectionShell(
-        section,
-        `<div class="card-grid" id="certGrid">${section.entries.map(renderCertificateCard).join('')}</div>`,
-      );
     },
 
     blog(section) {
@@ -261,7 +262,10 @@
       if (profile.leetcodeUrl) socials.push(`<a class="social-link" href="${esc(safeUrl(profile.leetcodeUrl))}" target="_blank" rel="noopener noreferrer">${leetcodeIcon(16)} LeetCode</a>`);
       if (profile.email) socials.push(`<a class="social-link" href="mailto:${esc(profile.email)}">${mailIcon(16)} Email</a>`);
       const socialHtml = socials.length ? `<div class="social-row">${socials.join('')}</div>` : '';
-      return sectionShell(section, `<div class="glass about-card reveal">${body}${metaHtml}${socialHtml}</div>`);
+      const extra = section.entries?.length
+        ? `<div class="timeline" style="margin-top:1.25rem">${section.entries.map(renderTimelineItem).join('')}</div>`
+        : '';
+      return sectionShell(section, `<div class="glass about-card reveal">${body}${metaHtml}${socialHtml}</div>${extra}`);
     },
 
     skills(section) {
@@ -279,8 +283,9 @@
       return sectionShell(
         section,
         `<div class="project-toolbar">
-           <input type="search" id="projectSearch" class="project-search" placeholder="Search projects..." aria-label="Search projects">
+           <input type="search" id="projectSearch" class="project-search" placeholder="Search projects by name, description or technology..." aria-label="Search projects">
            <select id="projectCategory" aria-label="Filter by category"></select>
+           <select id="projectTech" aria-label="Filter by technology"></select>
          </div>
          <div class="card-grid" id="projectGrid">${section.entries.map(renderCard).join('')}</div>`,
       );
@@ -364,16 +369,20 @@
       const cards = [];
       const add = (label, value, href) => {
         if (!value) return;
-        cards.push(`
+        const inner = `<span class="contact-label">${esc(label)}</span><span class="contact-value">${esc(value)}</span>`;
+        if (href && href !== '#') {
+          cards.push(`
           <a class="glass contact-card reveal" href="${esc(href)}"${/^https?:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : ''}>
-            <span class="contact-label">${esc(label)}</span>
-            <span class="contact-value">${esc(value)}</span>
+            ${inner}
           </a>`);
+        } else {
+          cards.push(`<div class="glass contact-card reveal">${inner}</div>`);
+        }
       };
 
       add('Email', profile.email, `mailto:${profile.email}`);
       add('Phone', profile.phone, `tel:${String(profile.phone).replace(/[^+\d]/g, '')}`);
-      add('Location', profile.location, profile.location ? '#' : '');
+      add('Location', profile.location, '');
       add('GitHub', 'github.com/ayuvasai0605', safeUrl(profile.githubUrl) || GITHUB_FALLBACK);
       add('LinkedIn', profile.linkedinUrl ? 'linkedin.com/in/avvari-yuvasai' : '', safeUrl(profile.linkedinUrl));
       add('LeetCode', profile.leetcodeUrl ? 'leetcode.com/u/a6Fx6oPL27' : '', safeUrl(profile.leetcodeUrl));
@@ -451,19 +460,26 @@
   function setupProjectFilters() {
     const input = document.getElementById('projectSearch');
     const grid = document.getElementById('projectGrid');
-    const select = document.getElementById('projectCategory');
+    const categorySelect = document.getElementById('projectCategory');
+    const techSelect = document.getElementById('projectTech');
     if (!input || !grid) return;
     const apply = () => {
       const term = input.value.trim().toLowerCase();
-      const category = select ? select.value : '';
+      const category = categorySelect ? categorySelect.value : '';
+      const tech = techSelect ? techSelect.value : '';
       for (const card of grid.querySelectorAll('.project-card')) {
         const text = card.textContent.toLowerCase();
-        const match = text.includes(term) && (!category || card.dataset.category === category);
+        const tags = (card.dataset.tags || '').split('|').filter(Boolean);
+        const match =
+          text.includes(term) &&
+          (!category || card.dataset.category === category) &&
+          (!tech || tags.includes(tech));
         card.style.display = match ? '' : 'none';
       }
     };
     input.addEventListener('input', apply);
-    if (select) select.addEventListener('change', apply);
+    if (categorySelect) categorySelect.addEventListener('change', apply);
+    if (techSelect) techSelect.addEventListener('change', apply);
   }
 
   async function loadGitHubRepos() {
@@ -536,10 +552,22 @@
       if (footerName) footerName.textContent = profile.fullName;
       const footerCopy = document.getElementById('footerCopy');
       if (footerCopy) footerCopy.innerHTML = `&copy; <span id="year">${new Date().getFullYear()}</span> ${esc(profile.fullName)}. All rights reserved.`;
-      const githubLinks = document.querySelectorAll('.github-link, .footer-links a[href*="github"]');
-      if (safeUrl(profile.githubUrl)) {
-        githubLinks.forEach((link) => link.setAttribute('href', safeUrl(profile.githubUrl)));
-      }
+      const setFooter = (name, href, external) => {
+        const link = document.querySelector(`[data-footer="${name}"]`);
+        if (!link || !href) return;
+        link.setAttribute('href', href);
+        if (external) {
+          link.setAttribute('target', '_blank');
+          link.setAttribute('rel', 'noopener noreferrer');
+        } else {
+          link.removeAttribute('target');
+          link.removeAttribute('rel');
+        }
+      };
+      setFooter('github', safeUrl(profile.githubUrl), true);
+      setFooter('linkedin', safeUrl(profile.linkedinUrl), true);
+      setFooter('leetcode', safeUrl(profile.leetcodeUrl), true);
+      setFooter('email', profile.email ? `mailto:${profile.email}` : '', false);
       const avatar = profile.avatarUrl || '/assets/avatar.svg';
       const ogImage = document.querySelector('meta[property="og:image"]');
       if (ogImage) ogImage.setAttribute('content', avatar);
@@ -555,20 +583,24 @@
     root.innerHTML =
       html || `<div class="container"><div class="empty-state" style="margin-top:4rem">Your portfolio is empty. Add content from the admin dashboard.</div></div>`;
 
-    const categorySelect = document.getElementById('projectCategory');
-    if (categorySelect) {
-      const seen = new Set();
-      document.querySelectorAll('#projectGrid .project-card').forEach((card) => {
-        const cat = card.dataset.category;
-        if (cat && !seen.has(cat)) {
-          seen.add(cat);
-          const option = document.createElement('option');
-          option.value = cat;
-          option.textContent = cat;
-          categorySelect.appendChild(option);
-        }
+    const fillSelect = (select, values, allLabel) => {
+      if (!select) return;
+      select.innerHTML = `<option value="">${esc(allLabel)}</option>`;
+      values.forEach((value) => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = value;
+        select.appendChild(option);
       });
-    }
+    };
+    const categories = new Set();
+    const technologies = new Set();
+    document.querySelectorAll('#projectGrid .project-card').forEach((card) => {
+      if (card.dataset.category) categories.add(card.dataset.category);
+      (card.dataset.tags || '').split('|').filter(Boolean).forEach((tag) => technologies.add(tag));
+    });
+    fillSelect(document.getElementById('projectCategory'), [...categories].sort(), 'All categories');
+    fillSelect(document.getElementById('projectTech'), [...technologies].sort(), 'All technologies');
 
     renderNav();
     observeReveals();
@@ -631,23 +663,8 @@
 
   /* ---------------- interactions ---------------- */
   function observeReveals() {
-    const nodes = document.querySelectorAll('.reveal:not(.in)');
-    if (!('IntersectionObserver' in window)) {
-      nodes.forEach((node) => node.classList.add('in'));
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('in');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
-    );
-    nodes.forEach((node) => observer.observe(node));
+    // Content must always be visible. Do not hide cards until scroll.
+    document.querySelectorAll('.reveal').forEach((node) => node.classList.add('in'));
   }
 
   function setupScrollSpy() {
@@ -678,9 +695,8 @@
     const themeToggle = document.getElementById('themeToggle');
     if (themeToggle) {
       // Check for saved theme or prefers-color-scheme
-      const saved = localStorage.getItem('theme');
-      if (saved) document.documentElement.dataset.theme = saved;
-      else if (window.matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light';
+      // Light theme is the default. A saved dark choice is kept.
+      document.documentElement.dataset.theme = localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
 
       const applyThemeLabel = () => {
         const isLight = document.documentElement.dataset.theme === 'light';
@@ -703,40 +719,38 @@
     const qrToggle = document.getElementById('qrToggle');
     const qrModal = document.getElementById('qrModal');
     const qrClose = document.getElementById('qrClose');
-    const qrCodeCanvas = document.getElementById('qrCodeCanvas');
+    const qrImage = document.getElementById('qrImage');
     const qrText = document.getElementById('qrText');
+    const qrDownload = document.getElementById('qrDownload');
+    const qrCopy = document.getElementById('qrCopy');
 
     if (qrToggle && qrModal) {
       qrToggle.addEventListener('click', () => {
-        const profile = document.getElementById('sectionsRoot')?.dataset?.profile || '';
-        const text = window.location.origin + '/#home';
+        const text = `${window.location.origin}${window.location.pathname}#home`;
+        const qrUrl = `/api/qr?url=${encodeURIComponent(text)}`;
         qrText.textContent = text;
-
-        // Generate QR code using a simple approach
-        if (qrCodeCanvas) {
-          const size = 128;
-          qrCodeCanvas.width = size;
-          qrCodeCanvas.height = size;
-          const ctx = qrCodeCanvas.getContext('2d');
-          ctx.fillStyle = '#05050b';
-          ctx.fillRect(0, 0, size, size);
-
-          // Simple QR-like pattern using encoded text
-          // In a full implementation, use a QR library
-          ctx.fillStyle = '#7c5cff';
-          ctx.fillText(text.substring(0, 20) + '...', 20, size / 2);
-        }
+        if (qrImage) qrImage.src = qrUrl;
+        if (qrDownload) qrDownload.href = qrUrl;
         qrModal.hidden = false;
         document.body.style.overflow = 'hidden';
       });
 
-      if (qrClose) {
-        qrClose.addEventListener('click', closeQrModal);
-      }
+      if (qrClose) qrClose.addEventListener('click', closeQrModal);
 
       qrModal.addEventListener('click', (e) => {
         if (e.target === qrModal) closeQrModal();
       });
+
+      if (qrCopy) {
+        qrCopy.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(qrText.textContent || window.location.href);
+            showToast('Link copied');
+          } catch (error) {
+            showToast('Copy the link from the box');
+          }
+        });
+      }
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !qrModal.hidden) closeQrModal();
@@ -748,6 +762,193 @@
     const qrModal = document.getElementById('qrModal');
     if (qrModal) qrModal.hidden = true;
     document.body.style.overflow = '';
+  }
+
+  function setupDetails() {
+    const modal = document.getElementById('detailModal');
+    const body = document.getElementById('detailBody');
+    const kindEl = document.getElementById('detailKind');
+    const titleEl = document.getElementById('detailTitle');
+    if (!modal || !body) return;
+    const close = () => {
+      modal.hidden = true;
+      document.body.style.overflow = '';
+    };
+    const open = (kind, title, html) => {
+      kindEl.textContent = kind;
+      titleEl.textContent = title;
+      body.innerHTML = html;
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+    };
+    document.getElementById('detailClose')?.addEventListener('click', close);
+    modal.addEventListener('click', (event) => {
+      if (event.target === modal) close();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !modal.hidden) close();
+    });
+
+    const media = (url, alt) => (url ? `<div class="detail-media"><img src="${esc(url)}" alt="${esc(alt)}" loading="lazy"></div>` : '');
+    const tags = (entry) => (entry.tags?.length
+      ? `<div class="tag-row">${entry.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</div>`
+      : '');
+
+    root.addEventListener('click', (event) => {
+      const trigger = event.target.closest('[data-detail]');
+      if (!trigger) return;
+      const kind = trigger.dataset.detail;
+
+      if (kind === 'blog') {
+        const post = blogPosts.find((item) => item.slug === trigger.dataset.slug);
+        if (!post) return;
+        let tagHtml = '';
+        const rawTags = Array.isArray(post.tags) ? post.tags.join(',') : String(post.tags || '');
+        if (rawTags) {
+          tagHtml = `<div class="tag-row">${rawTags.split(',').map((tag) => `<span class="tag">${esc(tag.trim())}</span>`).join('')}</div>`;
+        }
+        const date = post.created_at
+          ? new Date(post.created_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })
+          : '';
+        const html = `
+          ${media(post.cover_image, post.title)}
+          <div class="detail-meta">${date ? `<span class="period">${esc(date)}</span>` : ''}${tagHtml}</div>
+          ${post.summary ? `<p class="detail-text">${esc(post.summary)}</p>` : ''}
+          ${post.body ? `<p class="detail-text">${esc(post.body)}</p>` : '<p class="detail-text">This article has no body text yet.</p>'}`;
+        open('Blog post', post.title, html);
+        return;
+      }
+
+      const entry = sections.flatMap((section) => section.entries || []).find((item) => String(item.id) === trigger.dataset.id);
+      if (!entry) return;
+      const link = safeUrl(entry.link);
+      const html = `
+        ${media(entry.imageUrl, entry.title)}
+        <div class="detail-meta">
+          ${entry.subtitle ? `<span class="card-subtitle">${esc(entry.subtitle)}</span>` : ''}
+          ${entry.period ? `<span class="period">${esc(entry.period)}</span>` : ''}
+          ${entry.featured ? '<span class="featured-badge" style="position:static">Featured</span>' : ''}
+          ${entry.proficiency ? `<span class="proficiency-badge">${esc(entry.proficiency)}</span>` : ''}
+        </div>
+        ${tags(entry)}
+        ${entry.description ? `<p class="detail-text">${esc(entry.description)}</p>` : '<p class="detail-text">No extra description added yet.</p>'}
+        ${link ? `<div class="detail-actions"><a class="btn btn-primary btn-sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Open link <span aria-hidden="true">&rarr;</span></a></div>` : ''}`;
+      open(kind === 'certificate' ? 'Certificate' : 'Project', entry.title, html);
+    });
+  }
+
+  function setupCommandPalette() {
+    const overlay = document.getElementById('cmdPalette');
+    const input = document.getElementById('cmdInput');
+    const results = document.getElementById('cmdResults');
+    const toggle = document.getElementById('cmdToggle');
+    if (!overlay || !input || !results) return;
+    let items = [];
+    let current = [];
+    let active = 0;
+
+    const close = () => {
+      overlay.hidden = true;
+      document.body.style.overflow = '';
+    };
+    const build = () => {
+      items = sections.map((section) => ({
+        label: section.title,
+        kind: 'Section',
+        run: () => {
+          close();
+          document.getElementById(section.slug)?.scrollIntoView({ behavior: 'smooth' });
+          history.replaceState(null, '', `#${section.slug}`);
+        },
+      }));
+      items.push({
+        label: 'Toggle light / dark theme',
+        kind: 'Action',
+        run: () => {
+          close();
+          document.getElementById('themeToggle')?.click();
+        },
+      });
+      items.push({
+        label: 'Show QR code',
+        kind: 'Action',
+        run: () => {
+          close();
+          document.getElementById('qrToggle')?.click();
+        },
+      });
+      if (profile?.resumeUrl) {
+        items.push({
+          label: 'Download resume',
+          kind: 'Action',
+          run: () => {
+            close();
+            window.location.href = `${profile.resumeUrl}?dl=1`;
+          },
+        });
+      }
+    };
+    const render = () => {
+      const term = input.value.trim().toLowerCase();
+      current = items.filter((item) => item.label.toLowerCase().includes(term));
+      if (!current.length) {
+        results.innerHTML = '<li class="cmd-empty">No matching section or action.</li>';
+        return;
+      }
+      active = Math.max(0, Math.min(active, current.length - 1));
+      results.innerHTML = current
+        .map((item, index) => `
+          <li><button type="button" class="cmd-item${index === active ? ' active' : ''}" data-index="${index}" role="option">
+            <span>${esc(item.label)}</span><span class="cmd-kind">${esc(item.kind)}</span>
+          </button></li>`)
+        .join('');
+      results.querySelectorAll('.cmd-item').forEach((button) => {
+        button.addEventListener('click', () => current[Number(button.dataset.index)]?.run());
+      });
+    };
+    const open = () => {
+      build();
+      input.value = '';
+      active = 0;
+      render();
+      overlay.hidden = false;
+      document.body.style.overflow = 'hidden';
+      input.focus();
+    };
+
+    toggle?.addEventListener('click', open);
+    input.addEventListener('input', () => {
+      active = 0;
+      render();
+    });
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        active = Math.min(active + 1, Math.max(0, current.length - 1));
+        render();
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        active = Math.max(active - 1, 0);
+        render();
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        current[active]?.run();
+      } else if (event.key === 'Escape') {
+        close();
+      }
+    });
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay) close();
+    });
+    document.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        if (overlay.hidden) open();
+        else close();
+      } else if (event.key === 'Escape' && !overlay.hidden) {
+        close();
+      }
+    });
   }
 
   function setupScrollAndNav() {
@@ -786,7 +987,7 @@
     });
 
     window.addEventListener('resize', () => {
-      if (window.innerWidth > 820) closeNav();
+      if (window.innerWidth > 1280) closeNav();
     });
   }
 
@@ -804,6 +1005,16 @@
         blogPosts = [];
       }
       render();
+      // Privacy-friendly page view count. No IP or personal data is sent.
+      fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          path: window.location.pathname + window.location.hash,
+          referrer: document.referrer,
+        }),
+        keepalive: true,
+      }).catch(() => {});
     } catch (error) {
       console.error(error);
       renderError();
@@ -811,5 +1022,7 @@
   }
 
   setupChrome();
+  setupDetails();
+  setupCommandPalette();
   load();
 })();

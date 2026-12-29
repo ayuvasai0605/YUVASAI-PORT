@@ -333,8 +333,10 @@ registration for admin accounts unless explicitly required.
 
 -   Premium, modern technology portfolio.
 -   Dark theme by default, with optional light theme.
--   Navy or near-black backgrounds with restrained blue/purple accents.
+-   Deep navy/near-black backgrounds with teal and sky-blue accents ("Midnight Teal" palette).
+-   Headings use Space Grotesk. Body text uses Plus Jakarta Sans.
 -   Consistent typography, spacing, and component styles.
+-   All content is visible on load. Scroll effects must not hide text or cards.
 -   Professional profile image.
 -   Clean project cards and certificate gallery.
 -   Responsive navigation.
@@ -784,14 +786,27 @@ Reuse a suitable existing stack if it is already working.
 ### UI/UX
 
 -   Premium modern technology portfolio.
--   Professional dark theme and optional light theme.
+-   Professional dark theme and optional light theme ("Midnight Teal").
 -   Clean typography and consistent spacing.
--   Restrained blue/purple accents.
+-   Teal and sky-blue accents.
 -   Responsive design.
 -   Accessible components.
 -   Subtle animations.
 -   Fast loading.
 -   No unnecessary visual clutter.
+-   All content is visible as soon as it renders. Do not hide cards or text until scroll.
+
+### Design system (implemented)
+
+-   Theme name: Midnight Teal.
+-   Dark theme colours: background `#060b10`, surface `#0a1219`, text `#e9f2f5`, muted text `#a3b5c0`, faint text `#7e919e`, accent teal `#0d9488` and `#0e7490`, highlight mint `#5eead4`, info sky `#38bdf8`, line `rgba(148, 200, 220, 0.16)`.
+-   Light theme colours: background `#f1f7f6`, text `#0f2024`, muted text `#40585f`, faint text `#647c84`, accent teal `#0f766e` and `#0e7490`, info `#0369a1`, line `rgba(15, 118, 110, 0.22)`.
+-   Fonts: Space Grotesk for headings (weights 400 to 700). Plus Jakarta Sans for body text (weights 400 to 700).
+-   Tokens are CSS custom properties in `public/css/styles.css` and `public/css/admin.css`.
+-   Light theme uses `:root[data-theme="light"]`. The theme button stores the choice in `localStorage` (key: `theme`).
+-   Cards use glass surfaces, 20 px radius, soft teal shadows, and lift on hover.
+-   Content visibility: the `.reveal` class is visible by default. The site does not hide text or cards until scroll.
+-   Admin dashboard uses the same palette and fonts as the public site.
 
 ### Security
 

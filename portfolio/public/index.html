@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Avvari Yuva Sai | B.Tech CSE Cyber Security Portfolio</title>
   <meta name="description" content="Portfolio of Avvari Yuva Sai, B.Tech Computer Science and Engineering (Cyber Security) student at RGMCET, Nandyal. Projects, skills and resume.">
   <meta name="author" content="Avvari Yuva Sai">
-  <meta name="theme-color" content="#07070f">
+  <meta name="theme-color" content="#f7f9fc">
+  <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="/">
   <meta property="og:type" content="profile">
   <meta property="og:title" content="Avvari Yuva Sai | Cyber Security Student Portfolio">
@@ -20,7 +21,7 @@
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/styles.css">
   <script type="application/ld+json">
   {
@@ -59,7 +60,10 @@
       </nav>
 
       <div class="header-actions">
-        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" type="button">◐</button>
+        <button class="cmd-toggle" id="cmdToggle" aria-label="Open quick navigation" title="Quick navigation (Ctrl+K)" type="button">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </button>
+        <button class="theme-toggle" id="themeToggle" aria-label="Switch to dark theme" type="button">☾</button>
         <button class="qr-toggle" id="qrToggle" aria-label="Show QR code" type="button">QR</button>
         <button class="nav-toggle" id="navToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mainNav">
           <span></span><span></span><span></span>
@@ -90,10 +94,10 @@
         </div>
       </div>
       <div class="footer-links">
-        <a href="https://github.com/ayuvasai0605" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://www.linkedin.com/in/avvari-yuvasai-91b011327/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-        <a href="https://leetcode.com/u/a6Fx6oPL27/" target="_blank" rel="noopener noreferrer">LeetCode</a>
-        <a href="mailto:ayuvasai0605@gmail.com">Email</a>
+        <a href="https://github.com/ayuvasai0605" target="_blank" rel="noopener noreferrer" data-footer="github">GitHub</a>
+        <a href="https://www.linkedin.com/in/avvari-yuvasai-91b011327/" target="_blank" rel="noopener noreferrer" data-footer="linkedin">LinkedIn</a>
+        <a href="https://leetcode.com/u/a6Fx6oPL27/" target="_blank" rel="noopener noreferrer" data-footer="leetcode">LeetCode</a>
+        <a href="mailto:ayuvasai0605@gmail.com" data-footer="email">Email</a>
         <a href="#contact">Contact</a>
         <a href="/admin" rel="nofollow">Admin</a>
       </div>
@@ -107,18 +111,47 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- QR Code Modal -->
-  <div class="modal" id="qrModal" hidden role="dialog" aria-modal="true">
-    <div class="modal-card" role="dialog" aria-labelledby="qrModalTitle">
+  <!-- QR Code modal -->
+  <div class="modal" id="qrModal" hidden role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-card" role="document">
       <div class="modal-head">
-        <h2 id="qrModalTitle">QR Code for Portfolio</h2>
+        <h2 id="qrModalTitle">Share this portfolio</h2>
         <button class="icon-btn" type="button" id="qrClose" aria-label="Close">&times;</button>
       </div>
       <div class="modal-body">
-        <canvas id="qrCodeCanvas" width="128" height="128" aria-label="QR code canvas"></canvas>
-        <p id="qrText" style="margin-top:1rem; text-align:center;"></p>
-        <button class="btn btn-primary btn-sm" id="qrCopy">Copy link</button>
+        <img id="qrImage" class="qr-image" width="200" height="200" alt="QR code that opens this portfolio">
+        <p id="qrText" class="qr-text"></p>
+        <div class="modal-actions">
+          <button class="btn btn-primary btn-sm" id="qrCopy" type="button">Copy link</button>
+          <a class="btn btn-ghost btn-sm" id="qrDownload" href="#" download="portfolio-qr.svg">Download QR</a>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Detail modal for projects, certificates and blog posts -->
+  <div class="modal" id="detailModal" hidden role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal-card detail-card" role="document">
+      <div class="modal-head detail-head">
+        <div>
+          <span class="eyebrow" id="detailKind"></span>
+          <h2 id="detailTitle"></h2>
+        </div>
+        <button class="icon-btn" type="button" id="detailClose" aria-label="Close">&times;</button>
+      </div>
+      <div class="detail-body" id="detailBody"></div>
+    </div>
+  </div>
+
+  <!-- Command palette (Ctrl + K) -->
+  <div class="cmd-overlay" id="cmdPalette" hidden>
+    <div class="cmd-card" role="dialog" aria-modal="true" aria-label="Quick navigation">
+      <div class="cmd-input-row">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="cmdInput" type="search" placeholder="Jump to a section or action..." aria-label="Search sections and actions" autocomplete="off">
+        <kbd>Esc</kbd>
+      </div>
+      <ul class="cmd-results" id="cmdResults" role="listbox" aria-label="Quick navigation results"></ul>
     </div>
   </div>
 

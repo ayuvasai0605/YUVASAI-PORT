@@ -117,6 +117,15 @@ CREATE TABLE IF NOT EXISTS blog_posts (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS analytics_events (
+  id bigserial PRIMARY KEY,
+  path text NOT NULL DEFAULT '/',
+  referrer text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS analytics_events_created_idx ON analytics_events (created_at);
 `;
 
 const DEFAULT_SECTIONS = [

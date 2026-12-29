@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Admin dashboard | Portfolio</title>
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#07070f">
+  <meta name="theme-color" content="#f7f9fc">
+  <meta name="color-scheme" content="light">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
@@ -61,6 +62,9 @@
         </button>
         <button class="side-link" data-view="blog">
           <span class="ico">&#128204;</span> Blog
+        </button>
+        <button class="side-link" data-view="analytics">
+          <span class="ico">&#128200;</span> Analytics
         </button>
         <button class="side-link" data-view="sections">
           <span class="ico">&#9776;</span> Sections
@@ -137,10 +141,10 @@
                   <div class="upload-actions">
                     <label class="btn btn-ghost btn-sm file-btn">
                       Upload image
-                      <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+                      <input type="file" id="avatarInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
                     </label>
                     <button class="btn btn-ghost btn-sm" type="button" id="avatarReset">Use illustration</button>
-                    <p class="hint">PNG, JPG, WEBP or SVG. Max 12 MB.</p>
+                    <p class="hint">PNG, JPG, WEBP or GIF. Max 12 MB.</p>
                   </div>
                 </div>
               </div>
@@ -210,9 +214,29 @@
         <section class="view" data-view-panel="blog">
           <div class="panel">
             <div class="panel-head"><h2>Blog posts</h2></div>
-            <p class="hint">Technical articles and posts.</p>
+            <p class="hint">Technical articles and posts. Drafts and archived posts stay private.</p>
             <button class="btn btn-primary btn-sm" type="button" id="addBlogPostButton">+ Add blog post</button>
             <div id="blogPostList" class="entry-list"></div>
+          </div>
+        </section>
+
+        <!-- Analytics -->
+        <section class="view" data-view-panel="analytics">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Visitor overview</h2>
+              <button class="btn btn-ghost btn-sm" type="button" id="refreshAnalytics">Refresh</button>
+            </div>
+            <p class="hint">Page views on the public portfolio. No IP address or personal detail is stored.</p>
+            <div class="analytics-grid" id="analyticsTotals"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Page views (last 7 days)</h2></div>
+            <div id="analyticsDays" class="bar-list"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><h2>Top pages</h2></div>
+            <div id="analyticsPaths" class="entry-list"></div>
           </div>
         </section>
 
@@ -296,13 +320,18 @@
             </select>
           </label>
         </div>
-        <label class="field"><span>Featured (projects)</span><input type="checkbox" name="featured"></label>
+        <div class="grid-2">
+          <label class="field"><span>Order</span><input name="sort" type="number" step="1" placeholder="Automatic"></label>
+          <label class="field check-field"><span>Featured (projects)</span>
+            <span class="check-row"><input type="checkbox" name="featured"> Show this item first with a Featured badge</span>
+          </label>
+        </div>
         <div class="field">
           <span>Image or certificate file</span>
           <div class="upload-actions">
             <label class="btn btn-ghost btn-sm file-btn">
               Choose file
-              <input type="file" id="entryImageInput" accept="image/*,application/pdf" hidden>
+              <input type="file" id="entryImageInput" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" hidden>
             </label>
             <span class="hint" id="entryImageName">No file attached.</span>
             <button class="btn btn-ghost btn-sm" type="button" id="entryImageClear" hidden>Remove file</button>
@@ -331,8 +360,14 @@
         <label class="field"><span>Body</span><textarea name="body" rows="6" maxlength="10000"></textarea></label>
         <label class="field"><span>Cover image URL</span><input name="cover_image" type="text" maxlength="500"></label>
         <label class="field"><span>Tags</span><input name="tags" type="text" maxlength="500" placeholder="Cybersecurity, AI"></label>
-        <label class="field"><span>Publication date</span><input name="period" type="text" maxlength="120" placeholder="2026 - 2026"></label>
-        <label class="field"><span>Published</span><input type="checkbox" name="published"></label>
+        <div class="grid-2">
+          <label class="field check-field"><span>Visibility</span>
+            <span class="check-row"><input type="checkbox" name="published"> Published on the public site</span>
+          </label>
+          <label class="field check-field"><span>Archive</span>
+            <span class="check-row"><input type="checkbox" name="archived"> Archived (hidden from visitors)</span>
+          </label>
+        </div>
         <div class="modal-foot">
           <button class="btn btn-ghost btn-sm" type="button" id="blogCancel">Cancel</button>
           <button class="btn btn-primary btn-sm" type="submit">Save blog post</button>

@@ -1,4 +1,5 @@
 import express from 'express';
+import qrcode from 'qrcode-generator';
 import { query } from './db.js';
 
 const contactAttempts = new Map();
@@ -65,6 +66,29 @@ const toEntry = (row) => ({
   sort: row.sort,
 });
 
+async function loadProfile() {
+  const result = await query(
+    `SELECT p.*,
+            f1.name AS resume_name,
+            f1.created_at AS resume_updated_at
+       FROM profile p
+  LEFT JOIN files f1 ON f1.id = p.resume_file_id
+      WHERE p.id = 1`,
+  );
+  return result.rows[0] ? toProfile(result.rows[0]) : null;
+}
+
+async function entriesForSlug(slug) {
+  const result = await query(
+    `SELECT e.* FROM entries e
+       JOIN sections s ON s.id = e.section_id
+      WHERE s.slug = $1 AND s.visible = true AND e.status = 'published'
+      ORDER BY e.sort, e.id`,
+    [slug],
+  );
+  return result.rows.map(toEntry);
+}
+
 router.get('/health', async (req, res) => {
   try {
     await query('SELECT 1');
@@ -77,17 +101,10 @@ router.get('/health', async (req, res) => {
 /** Everything the public page shows. */
 router.get('/site', async (req, res, next) => {
   try {
-    const profileResult = await query(
-      `SELECT p.*,
-              f1.name AS resume_name,
-              f1.created_at AS resume_updated_at
-         FROM profile p
-    LEFT JOIN files f1 ON f1.id = p.resume_file_id
-        WHERE p.id = 1`,
-    );
+    const profile = await loadProfile();
     const sectionsResult = await query('SELECT * FROM sections ORDER BY sort, id');
     const entriesResult = await query(
-      'SELECT * FROM entries WHERE status = \'published\' ORDER BY sort, id',
+      "SELECT * FROM entries WHERE status = 'published' ORDER BY sort, id",
     );
 
     const entriesBySection = new Map();
@@ -108,16 +125,46 @@ router.get('/site', async (req, res, next) => {
       }));
 
     res.set('Cache-Control', 'no-store');
-    res.json({
-      profile: profileResult.rows[0] ? toProfile(profileResult.rows[0]) : null,
-      sections,
-    });
+    res.json({ profile, sections });
   } catch (error) {
     next(error);
   }
 });
 
-/** Serves images, certificates and the resume from the database. */
+/** Public read aliases described in the PRD. */
+router.get('/profile', async (req, res, next) => {
+  try {
+    res.json({ profile: await loadProfile() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/projects', async (req, res, next) => {
+  try {
+    res.json({ projects: await entriesForSlug('projects') });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/skills', async (req, res, next) => {
+  try {
+    res.json({ skills: await entriesForSlug('skills') });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/certifications', async (req, res, next) => {
+  try {
+    res.json({ certifications: await entriesForSlug('certifications') });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/** Stores a contact enquiry and sends an optional email notification. */
 router.post('/contact', contactLimiter, async (req, res, next) => {
   try {
     const name = clean(req.body?.name, 120);
@@ -134,10 +181,60 @@ router.post('/contact', contactLimiter, async (req, res, next) => {
     const record = contactAttempts.get(req.ip || 'unknown');
     if (record) record.count += 1;
     await query(
-      `INSERT INTO contact_messages (name, email, subject, message) VALUES ($1, $2, $3, $4)`,
+      'INSERT INTO contact_messages (name, email, subject, message) VALUES ($1, $2, $3, $4)',
       [name, email, subject, message],
     );
+
+    // Optional email notification. Configure RESEND_API_KEY and CONTACT_TO.
+    if (process.env.RESEND_API_KEY) {
+      try {
+        let to = process.env.CONTACT_TO || '';
+        if (!to) {
+          const profile = await query('SELECT email FROM profile WHERE id = 1');
+          to = profile.rows[0]?.email || '';
+        }
+        if (to) {
+          const response = await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              from: process.env.CONTACT_FROM || 'Portfolio <onboarding@resend.dev>',
+              to: [to],
+              reply_to: email,
+              subject: `Portfolio contact: ${subject || 'New message from ' + name}`,
+              text: `Name: ${name}\nEmail: ${email}\nSubject: ${subject || '(none)'}\n\n${message}`,
+            }),
+            signal: AbortSignal.timeout(8000),
+          });
+          if (!response.ok) {
+            console.error('Contact email failed:', response.status, await response.text());
+          }
+        }
+      } catch (emailError) {
+        console.error('Contact email error:', emailError.message);
+      }
+    }
+
     res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/** Get published, non-archived blog posts for public pages. */
+router.get('/blog-posts', async (req, res, next) => {
+  try {
+    const result = await query(
+      `SELECT id, title, slug, summary, body, cover_image, tags, published, archived, created_at, updated_at
+         FROM blog_posts
+        WHERE published = true AND archived = false
+        ORDER BY created_at DESC`,
+    );
+    res.set('Cache-Control', 'no-store');
+    res.json({ blogPosts: result.rows });
   } catch (error) {
     next(error);
   }
@@ -147,18 +244,6 @@ router.post('/contact', contactLimiter, async (req, res, next) => {
 const githubCache = { data: null, fetchedAt: 0 };
 const GITHUB_TTL = 10 * 60 * 1000;
 
-/** Get published blog posts for public pages. */
-router.get('/blog-posts', async (req, res, next) => {
-  try {
-    const result = await query(
-      'SELECT id, title, slug, summary, cover_image, tags, published, archived, created_at FROM blog_posts WHERE published = true AND archived = false ORDER BY created_at DESC'
-    );
-    res.json({ blogPosts: result.rows });
-  } catch (error) {
-    next(error);
-  }
-});
-
 router.get('/github', async (req, res, next) => {
   try {
     const username = process.env.GITHUB_USERNAME || 'ayuvasai0605';
@@ -167,12 +252,17 @@ router.get('/github', async (req, res, next) => {
       return res.json(githubCache.data);
     }
 
-    const headers = { 'Accept': 'application/vnd.github+json', 'User-Agent': 'yuva-sai-portfolio' };
-    if (process.env.GITHUB_TOKEN) headers['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
+    const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'yuva-sai-portfolio' };
+    if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
 
-    const response = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`, { headers });
+    const response = await fetch(
+      `https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`,
+      { headers, signal: AbortSignal.timeout(8000) },
+    );
     if (!response.ok) {
-      return res.status(response.status).json({ error: 'GitHub API unavailable', fallback: `https://github.com/${username}` });
+      return res
+        .status(response.status)
+        .json({ error: 'GitHub API unavailable', fallback: `https://github.com/${username}` });
     }
     const repos = await response.json();
     const data = {
@@ -195,10 +285,43 @@ router.get('/github', async (req, res, next) => {
     githubCache.fetchedAt = now;
     res.json(data);
   } catch (error) {
+    res.status(502).json({ error: 'GitHub API unavailable', fallback: 'https://github.com/ayuvasai0605' });
+  }
+});
+
+/** Lightweight, privacy-friendly page view counter (no IP or user id stored). */
+router.post('/track', async (req, res, next) => {
+  try {
+    const viewPath = clean(req.body?.path, 300) || '/';
+    if (!viewPath.startsWith('/') || viewPath.startsWith('/admin') || viewPath.startsWith('/api')) {
+      return res.status(204).end();
+    }
+    const referrer = clean(req.body?.referrer, 300);
+    await query('INSERT INTO analytics_events (path, referrer) VALUES ($1, $2)', [viewPath, referrer]);
+    res.status(204).end();
+  } catch (error) {
     next(error);
   }
 });
 
+/** Real SVG QR code for the portfolio link. */
+router.get('/qr', (req, res) => {
+  const fallback = `${req.protocol}://${req.get('host')}/`;
+  const url = clean(req.query.url, 500) || fallback;
+  if (!/^https?:\/\//i.test(url)) return res.status(400).json({ error: 'A valid URL is required.' });
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    res.setHeader('Content-Type', 'image/svg+xml');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true }));
+  } catch (error) {
+    res.status(500).json({ error: 'Could not create QR code.' });
+  }
+});
+
+/** Serves images, certificates and the resume from the database. */
 router.get('/files/:id', async (req, res, next) => {
   try {
     const id = Number(req.params.id);
@@ -208,9 +331,11 @@ router.get('/files/:id', async (req, res, next) => {
     const file = result.rows[0];
     res.setHeader('Content-Type', file.mime);
     res.setHeader('Cache-Control', 'public, max-age=86400');
+    // Uploaded files can never run scripts when opened directly.
+    res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'; style-src 'unsafe-inline'");
     res.setHeader(
       'Content-Disposition',
-      `${req.query.dl ? 'attachment' : 'inline'}; filename="${encodeURIComponent(file.name)}"`,
+      `${req.query.dl ? 'attachment' : 'inline'}; filename*=UTF-8''${encodeURIComponent(file.name)}`,
     );
     res.end(file.data);
   } catch (error) {
