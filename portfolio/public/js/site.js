@@ -741,7 +741,7 @@
     });
     groups.forEach((list) => {
       list.forEach((node, index) => {
-        node.style.transitionDelay = `${Math.min(index, 10) * 90}ms`;
+        node.style.transitionDelay = `${Math.min(index, 6) * 90}ms`;
       });
     });
     const observer = new IntersectionObserver(
@@ -1124,6 +1124,12 @@
 
     navList.addEventListener('click', (event) => {
       if (event.target.closest('a')) closeNav();
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!nav.classList.contains('open')) return;
+      if (nav.contains(event.target) || navToggle.contains(event.target)) return;
+      closeNav();
     });
 
     document.addEventListener('keydown', (event) => {

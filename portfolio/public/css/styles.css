@@ -378,7 +378,6 @@ input, textarea, select { font: inherit; }
 .sections-root { padding-bottom: 0; }
 .section {
   padding: 4.75rem 0;
-  scroll-margin-top: 90px;
 }
 #sectionsRoot > .section:nth-of-type(even) {
   background: var(--bg-soft);
