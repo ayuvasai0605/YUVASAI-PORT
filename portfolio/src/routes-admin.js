@@ -12,13 +12,6 @@ import {
   SESSION_COOKIE,
 } from './auth.js';
 
-function slugify(value) {
-  const base = text(value, 60)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return base || `section-${Date.now().toString(36)}`;
-}
 
 /* ------------------------------------------------------------------ */
 /* Login attempt limit (per IP, in memory)                             */
@@ -75,6 +68,26 @@ const intOrNull = (value) => {
   const number = Number(value);
   return Number.isInteger(number) && number > 0 ? number : null;
 };
+
+const ENTRY_STATUSES = ['draft', 'published', 'archived'];
+const PROFICIENCIES = ['', 'Beginner', 'Intermediate', 'Advanced'];
+
+function parseEntryFields(body) {
+  let status = body.status;
+  if (status === undefined || status === null || status === '') status = 'published';
+  if (!ENTRY_STATUSES.includes(status)) {
+    return { error: 'Status must be draft, published or archived.' };
+  }
+  let proficiency = body.proficiency;
+  if (proficiency === undefined || proficiency === null || proficiency === '') proficiency = null;
+  if (proficiency !== null && !PROFICIENCIES.includes(proficiency)) {
+    return { error: 'Proficiency must be Beginner, Intermediate or Advanced.' };
+  }
+  let featured = body.featured;
+  if (featured === undefined || featured === null) featured = false;
+  if (typeof featured !== 'boolean') return { error: 'Featured must be true or false.' };
+  return { status, proficiency, featured };
+}
 
 function slugify(value) {
   const base = text(value, 60)
@@ -295,14 +308,16 @@ admin.post('/entries', async (req, res, next) => {
     if (!text(body.title, 200).trim()) {
       return res.status(400).json({ error: 'A title is required.' });
     }
+    const parsed = parseEntryFields(body);
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
     const max = await query(
       'SELECT COALESCE(MAX(sort), 0) + 10 AS next FROM entries WHERE section_id = $1',
       [sectionId],
     );
     const result = await query(
       `INSERT INTO entries
-         (section_id, title, subtitle, description, period, link, tags, image_file_id, sort)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *`,
+         (section_id, title, subtitle, description, period, link, tags, image_file_id, proficiency, status, featured, sort)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
       [
         sectionId,
         text(body.title, 200),
@@ -312,6 +327,9 @@ admin.post('/entries', async (req, res, next) => {
         text(body.link, 500),
         text(body.tags, 500),
         intOrNull(body.image_file_id),
+        parsed.proficiency,
+        parsed.status,
+        parsed.featured,
         max.rows[0].next,
       ],
     );
@@ -326,30 +344,30 @@ admin.put('/entries/:id', async (req, res, next) => {
     const id = intOrNull(req.params.id);
     if (!id) return res.status(400).json({ error: 'Bad entry id.' });
     const body = req.body || {};
+    const parsed = parseEntryFields(body);
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const sets = [];
+    const params = [];
+    const push = (col, value) => {
+      params.push(value);
+      sets.push(col + ' = $' + params.length);
+    };
+    if (body.title !== undefined) push('title', text(body.title, 200) || 'Untitled');
+    if (body.subtitle !== undefined) push('subtitle', text(body.subtitle, 200));
+    if (body.description !== undefined) push('description', text(body.description, 4000));
+    if (body.period !== undefined) push('period', text(body.period, 120));
+    if (body.link !== undefined) push('link', text(body.link, 500));
+    if (body.tags !== undefined) push('tags', text(body.tags, 500));
+    if (body.image_file_id !== undefined) push('image_file_id', intOrNull(body.image_file_id));
+    if (body.proficiency !== undefined) push('proficiency', parsed.proficiency);
+    if (body.status !== undefined) push('status', parsed.status);
+    if (body.featured !== undefined) push('featured', parsed.featured);
+    if (body.sort !== undefined) push('sort', Number(body.sort) || 0);
+    params.push(id);
+    const setSql = sets.length ? sets.join(', ') + ', updated_at = now()' : 'updated_at = now()';
     const result = await query(
-      `UPDATE entries SET
-         title = COALESCE($1, title),
-         subtitle = COALESCE($2, subtitle),
-         description = COALESCE($3, description),
-         period = COALESCE($4, period),
-         link = COALESCE($5, link),
-         tags = COALESCE($6, tags),
-         image_file_id = CASE WHEN $7 THEN $8 ELSE image_file_id END,
-         sort = COALESCE($9, sort),
-         updated_at = now()
-       WHERE id = $10 RETURNING *`,
-      [
-        body.title === undefined ? null : text(body.title, 200) || 'Untitled',
-        body.subtitle === undefined ? null : text(body.subtitle, 200),
-        body.description === undefined ? null : text(body.description, 4000),
-        body.period === undefined ? null : text(body.period, 120),
-        body.link === undefined ? null : text(body.link, 500),
-        body.tags === undefined ? null : text(body.tags, 500),
-        body.image_file_id !== undefined,
-        intOrNull(body.image_file_id),
-        body.sort === undefined ? null : Number(body.sort) || 0,
-        id,
-      ],
+      'UPDATE entries SET ' + setSql + ' WHERE id = $' + params.length + ' RETURNING *',
+      params,
     );
     if (result.rowCount === 0) return res.status(404).json({ error: 'Entry not found.' });
     res.json({ ok: true, entry: result.rows[0] });
@@ -459,8 +477,9 @@ admin.put('/blog-posts/:id', async (req, res, next) => {
          cover_image = COALESCE($5, cover_image),
          tags = COALESCE($6, tags),
          published = COALESCE($7, published),
+         archived = COALESCE($8, archived),
          updated_at = now()
-       WHERE id = $8 RETURNING *`,
+       WHERE id = $9 RETURNING *`,
       [
         body.title === undefined ? null : text(body.title, 200) || 'Untitled',
         slug,
@@ -469,6 +488,7 @@ admin.put('/blog-posts/:id', async (req, res, next) => {
         body.cover_image === undefined ? null : text(body.cover_image, 500),
         body.tags === undefined ? null : text(body.tags, 500),
         body.published === undefined ? null : Boolean(body.published),
+        body.archived === undefined ? null : Boolean(body.archived),
         id,
       ],
     );

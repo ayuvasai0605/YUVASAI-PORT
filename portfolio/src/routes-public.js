@@ -59,6 +59,9 @@ const toEntry = (row) => ({
     : [],
   imageUrl: fileUrl(row.image_file_id),
   imageFileId: row.image_file_id,
+  proficiency: row.proficiency || null,
+  status: row.status || 'published',
+  featured: Boolean(row.featured),
   sort: row.sort,
 });
 
@@ -83,7 +86,9 @@ router.get('/site', async (req, res, next) => {
         WHERE p.id = 1`,
     );
     const sectionsResult = await query('SELECT * FROM sections ORDER BY sort, id');
-    const entriesResult = await query('SELECT * FROM entries ORDER BY sort, id');
+    const entriesResult = await query(
+      'SELECT * FROM entries WHERE status = \'published\' ORDER BY sort, id',
+    );
 
     const entriesBySection = new Map();
     for (const entry of entriesResult.rows) {
@@ -146,7 +151,7 @@ const GITHUB_TTL = 10 * 60 * 1000;
 router.get('/blog-posts', async (req, res, next) => {
   try {
     const result = await query(
-      'SELECT id, title, slug, summary, cover_image, tags, published, created_at FROM blog_posts WHERE published = true ORDER BY created_at DESC'
+      'SELECT id, title, slug, summary, cover_image, tags, published, archived, created_at FROM blog_posts WHERE published = true AND archived = false ORDER BY created_at DESC'
     );
     res.json({ blogPosts: result.rows });
   } catch (error) {

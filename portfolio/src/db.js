@@ -59,6 +59,9 @@ CREATE TABLE IF NOT EXISTS entries (
   link text NOT NULL DEFAULT '',
   tags text NOT NULL DEFAULT '',
   image_file_id integer,
+  proficiency text,
+  status text NOT NULL DEFAULT 'published',
+  featured boolean NOT NULL DEFAULT false,
   sort integer NOT NULL DEFAULT 0,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
@@ -110,6 +113,7 @@ CREATE TABLE IF NOT EXISTS blog_posts (
   cover_image text NOT NULL DEFAULT '',
   tags text NOT NULL DEFAULT '',
   published boolean NOT NULL DEFAULT false,
+  archived boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -135,6 +139,10 @@ const DEFAULT_SECTIONS = [
 export async function initDatabase() {
   await query(SCHEMA);
   await query(`ALTER TABLE profile ADD COLUMN IF NOT EXISTS leetcode_url text NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS proficiency text`);
+  await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'published'`);
+  await query(`ALTER TABLE entries ADD COLUMN IF NOT EXISTS featured boolean NOT NULL DEFAULT false`);
+  await query(`ALTER TABLE blog_posts ADD COLUMN IF NOT EXISTS archived boolean NOT NULL DEFAULT false`);
 
   const profile = await query('SELECT id FROM profile WHERE id = 1');
   if (profile.rowCount === 0) {
@@ -175,9 +183,9 @@ export async function initDatabase() {
     );
   }
 
-  const sections = await query('SELECT COUNT(*)::int AS count FROM sections');
-  if (sections.rows[0].count === 0) {
-    for (const [slug, title, subtitle, sort, visible, isCore] of DEFAULT_SECTIONS) {
+  for (const [slug, title, subtitle, sort, visible, isCore] of DEFAULT_SECTIONS) {
+    const exists = await query('SELECT 1 FROM sections WHERE slug = $1', [slug]);
+    if (!exists.rows.length) {
       await query(
         `INSERT INTO sections (slug, title, subtitle, sort, visible, is_core)
          VALUES ($1, $2, $3, $4, $5, $6)`,

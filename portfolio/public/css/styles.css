@@ -1035,3 +1035,38 @@ button { font: inherit; }
   .resume-card { flex-direction: column; align-items: flex-start; }
   .footer-inner { flex-direction: column; align-items: flex-start; }
 }
+
+/* Styles for new PRD features: proficiency badge, contact success, project category filter. */
+.proficiency-badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: rgba(124, 92, 255, 0.18);
+  color: #b7a6ff;
+  border: 1px solid rgba(124, 92, 255, 0.45);
+}
+
+.form-success {
+  margin: 0.75rem 0 0;
+  color: #7ee2a8;
+  font-size: 0.9rem;
+}
+
+.project-toolbar select,
+.entry-form select,
+.entry-form input[type="checkbox"] {
+  margin-left: 0.75rem;
+}
+
+/* Admin: proficiency and status selects in the entry modal. */
+.entry-modal select {
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+}

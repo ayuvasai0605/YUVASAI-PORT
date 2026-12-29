@@ -59,6 +59,9 @@
         <button class="side-link" data-view="content">
           <span class="ico">&#9636;</span> Content
         </button>
+        <button class="side-link" data-view="blog">
+          <span class="ico">&#128204;</span> Blog
+        </button>
         <button class="side-link" data-view="sections">
           <span class="ico">&#9776;</span> Sections
         </button>
@@ -276,6 +279,24 @@
           <label class="field"><span>Link</span><input name="link" type="url" maxlength="500" placeholder="https://github.com/..."></label>
           <label class="field"><span>Tags</span><input name="tags" type="text" maxlength="500" placeholder="Python, Cryptography"></label>
         </div>
+        <div class="grid-2">
+          <label class="field"><span>Status</span>
+            <select name="status">
+              <option value="published">Published</option>
+              <option value="draft">Draft</option>
+              <option value="archived">Archived</option>
+            </select>
+          </label>
+          <label class="field"><span>Proficiency (skills)</span>
+            <select name="proficiency">
+              <option value="">Not set</option>
+              <option>Beginner</option>
+              <option>Intermediate</option>
+              <option>Advanced</option>
+            </select>
+          </label>
+        </div>
+        <label class="field"><span>Featured (projects)</span><input type="checkbox" name="featured"></label>
         <div class="field">
           <span>Image or certificate file</span>
           <div class="upload-actions">
@@ -290,6 +311,31 @@
         <div class="modal-foot">
           <button class="btn btn-ghost btn-sm" type="button" id="entryCancel">Cancel</button>
           <button class="btn btn-primary btn-sm" type="submit">Save entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ---------------- Blog post editor modal ---------------- -->
+  <div class="modal" id="blogModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="blogModalTitle">
+      <div class="modal-head">
+        <h2 id="blogModalTitle">Add blog post</h2>
+        <button class="icon-btn" type="button" id="blogClose" aria-label="Close">&times;</button>
+      </div>
+      <form id="blogForm">
+        <input type="hidden" name="id">
+        <label class="field"><span>Title</span><input name="title" type="text" maxlength="200" required></label>
+        <label class="field"><span>Slug</span><input name="slug" type="text" maxlength="120" required></label>
+        <label class="field"><span>Summary</span><textarea name="summary" rows="3" maxlength="500"></textarea></label>
+        <label class="field"><span>Body</span><textarea name="body" rows="6" maxlength="10000"></textarea></label>
+        <label class="field"><span>Cover image URL</span><input name="cover_image" type="text" maxlength="500"></label>
+        <label class="field"><span>Tags</span><input name="tags" type="text" maxlength="500" placeholder="Cybersecurity, AI"></label>
+        <label class="field"><span>Publication date</span><input name="period" type="text" maxlength="120" placeholder="2026 - 2026"></label>
+        <label class="field"><span>Published</span><input type="checkbox" name="published"></label>
+        <div class="modal-foot">
+          <button class="btn btn-ghost btn-sm" type="button" id="blogCancel">Cancel</button>
+          <button class="btn btn-primary btn-sm" type="submit">Save blog post</button>
         </div>
       </form>
     </div>

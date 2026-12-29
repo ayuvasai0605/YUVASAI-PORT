@@ -15,6 +15,7 @@
 
   let profile = null;
   let sections = [];
+  let blogPosts = [];
   let scrollSpyUpdate = () => {};
 
   /* ---------------- helpers ---------------- */
@@ -93,7 +94,7 @@
   const renderCard = (entry) => {
     const link = safeUrl(entry.link);
     return `
-      <article class="glass project-card reveal">
+      <article class="glass project-card reveal" data-category="${esc(entry.subtitle || "")}">
         <div class="card-media">
           ${entry.imageUrl
             ? `<img src="${esc(entry.imageUrl)}" alt="${esc(entry.title)}" loading="lazy" decoding="async">`
@@ -104,6 +105,7 @@
           ${entry.subtitle ? `<p class="card-subtitle">${esc(entry.subtitle)}</p>` : ''}
           ${entry.description ? `<p class="card-text">${esc(entry.description)}</p>` : ''}
           ${entry.tags.length ? `<div class="tag-row">${entry.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}
+          ${entry.proficiency ? `<span class="proficiency-badge">${esc(entry.proficiency)}</span>` : ''}
           ${link ? `<div class="card-footer"><a class="card-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${githubIcon(16)} View project <span aria-hidden="true">&rarr;</span></a></div>` : ''}
         </div>
       </article>`;
@@ -120,7 +122,7 @@
             <h3 class="card-title">${esc(entry.title)}</h3>
             ${entry.summary ? `<p class="card-text">${esc(entry.summary)}</p>` : ''}
             <div class="tag-row">
-              ${entry.tags ? entry.tags.split(',').map((tag) => `<span class="tag">${esc(tag.trim())}</span>`).join('') : ''}
+              ${(() => { const raw = Array.isArray(entry.tags) ? entry.tags.join(',') : String(entry.tags || ''); return raw ? raw.split(',').map((tag) => `<span class="tag">${esc(tag.trim())}</span>`).join('') : ''; })()}
             </div>
             ${link ? `<div class="card-footer"><a class="card-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Read <span aria-hidden="true">&rarr;</span></a></div>` : ''}
           </div>
@@ -216,7 +218,7 @@
 
     blog(section) {
       if (!profile) return '';
-      const posts = section.entries || [];
+      const posts = blogPosts.length ? blogPosts : (section.entries || []);
       if (!posts.length) {
         return sectionShell(section, emptyState('No blog posts yet. Add your first post from the admin dashboard.'));
       }
@@ -224,6 +226,10 @@
         section,
         `<div class="card-grid" id="blogGrid">${posts.map(renderBlogCard).join('')}</div>`,
       );
+    },
+
+    github(section) {
+      return sectionShell(section, `<div id="githubRepos" class="card-grid"></div>`);
     },
 
     about(section) {
@@ -274,17 +280,10 @@
         section,
         `<div class="project-toolbar">
            <input type="search" id="projectSearch" class="project-search" placeholder="Search projects..." aria-label="Search projects">
-           <div class="project-filters" id="projectFilters"></div>
+           <select id="projectCategory" aria-label="Filter by category"></select>
          </div>
          <div class="card-grid" id="projectGrid">${section.entries.map(renderCard).join('')}</div>`,
       );
-    },
-
-    blog(section) {
-      if (!section.entries.length) {
-        return sectionShell(section, emptyState('Add blog posts from the admin dashboard.'));
-      }
-      return sectionShell(section, `<div id="blogGrid" class="card-grid">${section.entries.map(renderBlogCard).join('')}</div>`);
     },
 
     education(section) {
@@ -298,17 +297,6 @@
     },
 
     certifications(section) {
-      if (!section.entries.length) {
-        return sectionShell(section, emptyState('Upload certificates from the dashboard.'));
-      }
-      return sectionShell(
-        section,
-        `<div class="card-grid" id="certGrid">${section.entries.map(renderCertificateCard).join('')}</div>`,
-      );
-    },
-
-    certificates(section) {
-      // Render certificates with cover images if available
       if (!section.entries.length) {
         return sectionShell(section, emptyState('Upload certificates from the dashboard.'));
       }
@@ -372,16 +360,6 @@
       );
     },
 
-    blog(section) {
-      if (!section.entries.length) {
-        return sectionShell(section, emptyState('No blog posts yet. Add your first post from the admin dashboard.'));
-      }
-      return sectionShell(
-        section,
-        `<div class="card-grid" id="blogGrid">${section.entries.map(renderBlogCard).join('')}</div>`,
-      );
-    },
-
     contact(section) {
       const cards = [];
       const add = (label, value, href) => {
@@ -421,6 +399,7 @@
           <label class="field"><span>Subject</span><input name="subject" type="text" maxlength="200"></label>
           <label class="field"><span>Message</span><textarea name="message" rows="5" maxlength="4000" required></textarea></label>
           <p class="form-error" id="contactError" role="alert" hidden></p>
+          <p class="form-success" id="contactSuccess" hidden>Message sent. Thank you!</p>
           <button class="btn btn-primary" type="submit">Send message</button>
         </form>`;
 
@@ -451,6 +430,7 @@
         <span>
           <span class="skill-name">${esc(entry.title)}</span>
           ${entry.description ? `<span class="skill-note">${esc(entry.description)}</span>` : ''}
+          ${entry.proficiency ? `<span class="proficiency-badge">${esc(entry.proficiency)}</span>` : ''}
         </span>
       </div>`;
     if (!useGroups) {
@@ -468,17 +448,22 @@
     return sectionShell(section, `<div class="skill-groups">${html}</div>`);
   }
 
-  function setupProjectSearch() {
+  function setupProjectFilters() {
     const input = document.getElementById('projectSearch');
     const grid = document.getElementById('projectGrid');
+    const select = document.getElementById('projectCategory');
     if (!input || !grid) return;
-    input.addEventListener('input', () => {
+    const apply = () => {
       const term = input.value.trim().toLowerCase();
+      const category = select ? select.value : '';
       for (const card of grid.querySelectorAll('.project-card')) {
         const text = card.textContent.toLowerCase();
-        card.style.display = text.includes(term) ? '' : 'none';
+        const match = text.includes(term) && (!category || card.dataset.category === category);
+        card.style.display = match ? '' : 'none';
       }
-    });
+    };
+    input.addEventListener('input', apply);
+    if (select) select.addEventListener('change', apply);
   }
 
   async function loadGitHubRepos() {
@@ -570,24 +555,49 @@
     root.innerHTML =
       html || `<div class="container"><div class="empty-state" style="margin-top:4rem">Your portfolio is empty. Add content from the admin dashboard.</div></div>`;
 
+    const categorySelect = document.getElementById('projectCategory');
+    if (categorySelect) {
+      const seen = new Set();
+      document.querySelectorAll('#projectGrid .project-card').forEach((card) => {
+        const cat = card.dataset.category;
+        if (cat && !seen.has(cat)) {
+          seen.add(cat);
+          const option = document.createElement('option');
+          option.value = cat;
+          option.textContent = cat;
+          categorySelect.appendChild(option);
+        }
+      });
+    }
+
     renderNav();
     observeReveals();
     setupScrollSpy();
     setupContactForm();
-    setupProjectSearch();
+    setupProjectFilters();
     loadGitHubRepos();
+    setupScrollAndNav();
   }
 
   function setupContactForm() {
     const form = document.getElementById('contactForm');
     if (!form) return;
     const errorEl = document.getElementById('contactError');
+    const successEl = document.getElementById('contactSuccess');
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (errorEl) errorEl.hidden = true;
+      if (successEl) successEl.hidden = true;
       const payload = {};
       for (const field of form.elements) {
         if (field.name) payload[field.name] = field.value;
+      }
+      if (!payload.name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email || '') || !payload.message || payload.message.length < 5) {
+        if (errorEl) {
+          errorEl.textContent = 'Enter a valid name, a valid email and a message of at least 5 characters.';
+          errorEl.hidden = false;
+        }
+        return;
       }
       try {
         const response = await fetch('/api/contact', {
@@ -598,6 +608,7 @@
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || 'Could not send.');
         form.reset();
+        if (successEl) successEl.hidden = false;
         showToast('Message sent. Thank you!');
       } catch (error) {
         if (errorEl) {
@@ -730,6 +741,7 @@
     document.body.style.overflow = '';
   }
 
+  function setupScrollAndNav() {
     const onScroll = () => {
       const top = window.scrollY;
       header.classList.toggle('scrolled', top > 12);
@@ -776,6 +788,12 @@
       const data = await response.json();
       profile = data.profile;
       sections = data.sections || [];
+      try {
+        const blogResponse = await fetch('/api/blog-posts', { headers: { Accept: 'application/json' } });
+        if (blogResponse.ok) blogPosts = (await blogResponse.json()).blogPosts || [];
+      } catch (blogError) {
+        blogPosts = [];
+      }
       render();
     } catch (error) {
       console.error(error);

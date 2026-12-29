@@ -67,8 +67,6 @@ app.use(express.static(path.join(root, 'public'), { maxAge: '1h', extensions: ['
 app.use('/api', publicRoutes);
 app.use('/api/auth', adminRoutes.auth);
 app.use('/api/admin', adminRoutes.admin);
-app.use('/api/admin', adminRoutes.blog);
-app.use('/api/analytics', adminRoutes.analytics);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 

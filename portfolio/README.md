@@ -6,8 +6,8 @@ logouts and redeploys. Only the owner can change content.
 
 ## What is included
 
-- Public portfolio: Home, About Me, Skills, Technologies, Projects, Education,
-  Certifications, Experience, Achievements, Resume, Contact.
+- Public portfolio: Home, About Me, Skills, Technologies, Projects, GitHub,
+  Blog, Education, Certifications, Experience, Achievements, Resume, Contact.
 - Private dashboard at `/admin`: create, edit and delete content, upload images,
   certificates and the resume, change the avatar and contact details, add or
   remove sections, download and restore a full backup.
@@ -16,6 +16,19 @@ logouts and redeploys. Only the owner can change content.
   everything.
 - Only confirmed owner details are pre-filled. Every other section is empty and
   waits for you to add content from the dashboard.
+
+## New content rules
+
+- Entries have a **status**: `draft`, `published` or `archived`.
+  Only `published` entries appear on the public site; drafts and archived
+  entries stay hidden until you publish them.
+- Entries have an optional **proficiency** (`Beginner`, `Intermediate`,
+  `Advanced`) and a **featured** flag for projects.
+- Blog posts can be **published**, **unpublished** or **archived**. Archived
+  posts do not appear on the public blog.
+- The Projects section has a search box and a category filter (categories
+  come from each project's subtitle).
+- Skills and technologies show the proficiency badge when one is set.
 
 ## 1. Local start
 
