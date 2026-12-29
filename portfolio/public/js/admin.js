@@ -107,6 +107,7 @@
     profile: ['Profile', 'Your name, details and resume.'],
     content: ['Content', 'Add, edit and delete portfolio entries.'],
     sections: ['Sections', 'Add, rename, hide or remove sections.'],
+    blog: ['Blog', 'Add and manage technical articles.'],
     files: ['Files & backup', 'Manage uploads and copy your data.'],
     messages: ['Messages', 'Contact form submissions.'],
     settings: ['Settings', 'Password and account.'],
@@ -131,6 +132,11 @@
     el.viewTitle.textContent = title;
     el.viewHint.textContent = hint;
     el.sidebarClose?.();
+
+    // Special handling for blog view - render blog posts
+    if (name === 'blog') {
+      renderBlogPosts();
+    }
   }
 
   /* ---------------- data ---------------- */
@@ -140,9 +146,11 @@
       state.profile = data.profile;
       state.sections = data.sections;
       state.entries = data.entries;
+      state.blogPosts = data.blogPosts || [];
       state.files = data.files;
       state.user = data.user;
       loadMessages();
+      renderBlogPosts();
       if (!state.currentSectionId) {
         const projects = state.sections.find((section) => section.slug === 'projects');
         state.currentSectionId = (projects || state.sections[0])?.id || null;
@@ -304,8 +312,56 @@
     }
   });
 
-  /* ---------------- sections ---------------- */
-  function renderSections() {
+  /* ---------------- blog posts ---------------- */
+  async function renderBlogPosts() {
+    try {
+      const data = await api('/api/admin/blog-posts');
+      renderBlogPostList(data.blogPosts || []);
+    } catch (error) {
+      blogToast(error.message, true);
+    }
+  }
+
+  function blogToast(message, isError = false) {
+    const toastEl = document.getElementById('toast');
+    if (toastEl) {
+      toastEl.textContent = message;
+      toastEl.classList.toggle('error', isError);
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+    }
+  }
+
+  /* Replace the existing message click with expanded handler */
+  el.messageList.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const id = Number(button.closest('.entry-row').dataset.id);
+    try {
+      if (button.dataset.action === 'read') {
+        await api(`/api/admin/messages/${id}/read`, { method: 'PUT' });
+      }
+      if (button.dataset.action === 'delete') {
+        if (!confirm('Delete this message?')) return;
+        await api(`/api/admin/messages/${id}`, { method: 'DELETE' });
+      }
+      await loadMessages();
+    } catch (error) {
+      toast(error.message, true);
+    }
+  });
+
+  /* Replace the existing add entry button handler to also handle blog posts section */
+  const VIEW_META = {
+    profile: ['Profile', 'Your name, details and resume.'],
+    content: ['Content', 'Add, edit and delete portfolio entries.'],
+    sections: ['Sections', 'Add, rename, hide or remove sections.'],
+    files: ['Files & backup', 'Manage uploads and copy your data.'],
+    blog: ['Blog', 'Add and manage technical articles.'],
+    messages: ['Messages', 'Contact form submissions.'],
+    settings: ['Settings', 'Password and account.'],
+  };
     if (!state.sections.length) {
       el.sectionList.innerHTML = '<p class="empty">No sections yet.</p>';
       return;
@@ -336,7 +392,159 @@
       .join('');
   }
 
-  el.sectionList.addEventListener('click', async (event) => {
+  /* ---------------- blog posts ---------------- */
+  async function renderBlogPosts() {
+    try {
+      const data = await api('/api/admin/blog-posts');
+      renderBlogPostList(data.blogPosts || []);
+    } catch (error) {
+      blogToast(error.message, true);
+    }
+  }
+
+  function renderBlogPostList(posts) {
+    if (!posts.length) {
+      el.messageList.innerHTML = '<p class="empty">No blog posts yet. Add your first post.</p>';
+      return;
+    }
+    el.messageList.innerHTML = posts
+      .map((post) => `
+        <div class="entry-row" data-id="${post.id}">
+          <div class="main">
+            <div class="entry-title">${esc(post.title)}</div>
+            ${post.summary ? `<div class="entry-sub">${esc(post.summary)}</div>` : ''}
+            ${post.tags ? `<div class="tag-row">${post.tags.split(',').map((tag) => `<span class="tag">${esc(tag.trim())}</span>`).join('')}</div>` : ''}
+            <div class="entry-sub">${new Date(post.created_at).toLocaleString()}${post.published ? ' • published' : ' • draft'}</div>
+          </div>
+          <div class="actions">
+            ${post.published ? '' : `<button class="btn btn-ghost btn-sm" data-action="unpublish">Publish</button>`}
+            <button class="btn btn-danger btn-sm" data-action="delete">Delete</button>
+          </div>
+        </div>`)
+      .join('');
+  }
+
+  el.messageList.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const id = Number(button.closest('.entry-row').dataset.id);
+
+    if (button.dataset.action === 'read') {
+      await api(`/api/admin/messages/${id}/read`, { method: 'PUT' });
+    }
+    if (button.dataset.action === 'delete') {
+      if (!confirm('Delete this message?')) return;
+      await api(`/api/admin/messages/${id}`, { method: 'DELETE' });
+    }
+    if (button.dataset.action === 'edit') {
+      const post = state.blogPosts.find((item) => item.id === id);
+      if (post) openBlogPostModal(post);
+    }
+    if (button.dataset.action === 'delete-blog') {
+      if (!confirm('Delete this blog post?')) return;
+      try {
+        await api(`/api/admin/blog-posts/${id}`, { method: 'DELETE' });
+        await renderBlogPosts();
+        toast('Blog post deleted');
+      } catch (error) {
+        toast(error.message, true);
+      }
+    }
+    if (button.dataset.action === 'unpublish') {
+      try {
+        await api(`/api/admin/blog-posts/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ published: true }),
+        });
+        await renderBlogPosts();
+        toast('Blog post published');
+      } catch (error) {
+        toast(error.message, true);
+      }
+    }
+    await loadMessages();
+  });
+
+  function openBlogPostModal(post = null) {
+    state.editingEntryId = post?.id || null;
+    el.entryModalTitle.textContent = post ? 'Edit blog post' : 'Add blog post';
+    el.entryForm.reset();
+    el.entryForm.elements.id.value = post?.id || '';
+    if (post) {
+      el.entryForm.elements.title.value = post.title || '';
+      el.entryForm.elements.subtitle.value = post.slug || '';
+      el.entryForm.elements.period.value = post.summary || '';
+      el.entryForm.elements.description.value = post.body || '';
+      el.entryForm.elements.link.value = post.cover_image || '';
+      el.entryForm.elements.tags.value = post.tags || '';
+    }
+    updateEntryImageLabel(post);
+    el.entryModal.hidden = false;
+    el.entryForm.elements.title.focus();
+  }
+
+  function updateEntryImageLabel(entry) {
+    if (state.entryImageId) {
+      const file = state.files.find((item) => item.id === state.entryImageId);
+      el.entryImageName.textContent = file ? `Attached: ${file.name}` : 'File attached.';
+      el.entryImageClear.hidden = false;
+    } else {
+      el.entryImageName.textContent = 'No file attached.';
+      el.entryImageClear.hidden = true;
+    }
+  }
+
+  function closeEntryModal() {
+    el.entryModal.hidden = true;
+    state.editingEntryId = null;
+    state.entryImageId = null;
+  }
+
+  /* Replace the existing blog entries click handler with blog posts handler */
+  el.messageList.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const id = Number(button.closest('.entry-row').dataset.id);
+
+    if (button.dataset.action === 'edit') {
+      const post = state.blogPosts.find((item) => item.id === id);
+      if (post) openBlogPostModal(post);
+    }
+
+    if (button.dataset.action === 'delete') {
+      if (!confirm('Delete this message?')) return;
+      await api(`/api/admin/messages/${id}`, { method: 'DELETE' });
+    }
+    if (button.dataset.action === 'delete-blog') {
+      if (!confirm('Delete this blog post?')) return;
+      try {
+        await api(`/api/admin/blog-posts/${id}`, { method: 'DELETE' });
+        await renderBlogPosts();
+        toast('Blog post deleted');
+      } catch (error) {
+        toast(error.message, true);
+      }
+    }
+    if (button.dataset.action === 'unpublish') {
+      try {
+        await api(`/api/admin/blog-posts/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({ published: true }),
+        });
+        await renderBlogPosts();
+        toast('Blog post published');
+      } catch (error) {
+        toast(error.message, true);
+      }
+    }
+    await loadMessages();
+  });
+
+  /* Add blog post add button */
+  $('#addEntryButton').addEventListener('click', () => {
+    if (!state.currentSectionId) return toast('Add a section first.', true);
+    openEntryModal();
+  });
     const button = event.target.closest('button[data-action]');
     if (!button) return;
     const row = button.closest('.section-row');
@@ -474,23 +682,42 @@
   });
 
   function openEntryModal(entry = null) {
-    state.editingEntryId = entry?.id || null;
-    state.entrySectionId = state.currentSectionId;
-    state.entryImageId = entry?.image_file_id || null;
-    el.entryModalTitle.textContent = entry ? 'Edit entry' : 'Add entry';
-    el.entryForm.reset();
-    el.entryForm.elements.id.value = entry?.id || '';
-    if (entry) {
-      el.entryForm.elements.title.value = entry.title || '';
-      el.entryForm.elements.subtitle.value = entry.subtitle || '';
-      el.entryForm.elements.period.value = entry.period || '';
-      el.entryForm.elements.description.value = entry.description || '';
-      el.entryForm.elements.link.value = entry.link || '';
-      el.entryForm.elements.tags.value = entry.tags || '';
+    if (state.currentSectionId && state.sections.find(s => s.slug === 'blog')) {
+      // If current section is blog, open blog post modal
+      state.editingEntryId = entry?.id || null;
+      el.entryModalTitle.textContent = entry ? 'Edit blog post' : 'Add blog post';
+      el.entryForm.reset();
+      el.entryForm.elements.id.value = entry?.id || '';
+      if (entry) {
+        el.entryForm.elements.title.value = entry.title || '';
+        el.entryForm.elements.subtitle.value = entry.slug || '';
+        el.entryForm.elements.period.value = entry.summary || '';
+        el.entryForm.elements.description.value = entry.body || '';
+        el.entryForm.elements.link.value = entry.cover_image || '';
+        el.entryForm.elements.tags.value = entry.tags || '';
+      }
+      updateEntryImageLabel(entry);
+      el.entryModal.hidden = false;
+      el.entryForm.elements.title.focus();
+    } else {
+      state.editingEntryId = entry?.id || null;
+      state.entrySectionId = state.currentSectionId;
+      state.entryImageId = entry?.image_file_id || null;
+      el.entryModalTitle.textContent = entry ? 'Edit entry' : 'Add entry';
+      el.entryForm.reset();
+      el.entryForm.elements.id.value = entry?.id || '';
+      if (entry) {
+        el.entryForm.elements.title.value = entry.title || '';
+        el.entryForm.elements.subtitle.value = entry.subtitle || '';
+        el.entryForm.elements.period.value = entry.period || '';
+        el.entryForm.elements.description.value = entry.description || '';
+        el.entryForm.elements.link.value = entry.link || '';
+        el.entryForm.elements.tags.value = entry.tags || '';
+      }
+      updateEntryImageLabel(entry);
+      el.entryModal.hidden = false;
+      el.entryForm.elements.title.focus();
     }
-    updateEntryImageLabel(entry);
-    el.entryModal.hidden = false;
-    el.entryForm.elements.title.focus();
   }
 
   function updateEntryImageLabel(entry) {
@@ -548,24 +775,43 @@
   el.entryForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const form = event.target;
+
+    // Determine if this is a blog post form
+    const isBlog = state.currentSectionId && state.sections.find(s => s.slug === 'blog');
+
     const payload = {
-      section_id: state.entrySectionId,
       title: form.elements.title.value,
       subtitle: form.elements.subtitle.value,
       period: form.elements.period.value,
       description: form.elements.description.value,
       link: form.elements.link.value,
       tags: form.elements.tags.value,
-      image_file_id: state.entryImageId,
     };
 
     try {
-      if (state.editingEntryId) {
+      if (isBlog && state.editingEntryId) {
+        // Update blog post
+        await api(`/api/admin/blog-posts/${state.editingEntryId}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        });
+      } else if (isBlog) {
+        // Add blog post - need section_id too, use first blog section
+        const blogSection = state.sections.find(s => s.slug === 'blog');
+        if (!blogSection) return toast('No blog section configured.', true);
+        payload.section_id = blogSection.id;
+        await api('/api/admin/blog-posts', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+      } else if (state.editingEntryId) {
+        // Update entry
         await api(`/api/admin/entries/${state.editingEntryId}`, {
           method: 'PUT',
           body: JSON.stringify(payload),
         });
       } else {
+        // Add entry
         await api('/api/admin/entries', {
           method: 'POST',
           body: JSON.stringify(payload),
@@ -758,6 +1004,15 @@
   /* ---------------- navigation ---------------- */
   $$('[data-view]').forEach((button) => {
     button.addEventListener('click', () => switchView(button.dataset.view));
+  });
+
+  $('#addEntryButton').addEventListener('click', () => {
+    if (!state.currentSectionId) return toast('Add a section first.', true);
+    openEntryModal();
+  });
+
+  $('#addBlogPostButton').addEventListener('click', () => {
+    openEntryModal();
   });
 
   const sidebar = $('#sidebar');

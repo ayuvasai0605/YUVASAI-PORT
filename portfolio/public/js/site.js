@@ -109,6 +109,41 @@
       </article>`;
   };
 
+    const renderBlogCard = (entry) => {
+      const link = safeUrl(entry.link);
+      return `
+        <article class="glass blog-card reveal">
+          <div class="card-media">
+            ${entry.cover_image ? `<img src="${esc(entry.cover_image)}" alt="${esc(entry.title)}" loading="lazy" decoding="async">` : `<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 5"/><circle cx="8.5" cy="8.5" r="1.4"/></svg>`}
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${esc(entry.title)}</h3>
+            ${entry.summary ? `<p class="card-text">${esc(entry.summary)}</p>` : ''}
+            <div class="tag-row">
+              ${entry.tags ? entry.tags.split(',').map((tag) => `<span class="tag">${esc(tag.trim())}</span>`).join('') : ''}
+            </div>
+            ${link ? `<div class="card-footer"><a class="card-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Read <span aria-hidden="true">&rarr;</span></a></div>` : ''}
+          </div>
+        </article>`;
+    };
+
+    const renderCertificateCard = (entry) => {
+      const link = safeUrl(entry.link);
+      return `
+        <article class="glass project-card reveal">
+          <div class="card-media">
+            ${entry.cover_image ? `<img src="${esc(entry.cover_image)}" alt="${esc(entry.title)}" loading="lazy" decoding="async">` : `<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 5"/><circle cx="8.5" cy="8.5" r="1.4"/></svg>`}
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${esc(entry.title)}</h3>
+            ${entry.subtitle ? `<p class="card-subtitle">${esc(entry.subtitle)}</p>` : ''}
+            ${entry.description ? `<p class="card-text">${esc(entry.description)}</p>` : ''}
+            ${entry.tags.length ? `<div class="tag-row">${entry.tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</div>` : ''}
+            ${link ? `<div class="card-footer"><a class="card-link" href="${esc(link)}" target="_blank" rel="noopener noreferrer">View certificate <span aria-hidden="true">&rarr;</span></a></div>` : ''}
+          </div>
+        </article>`;
+    };
+
   const renderTimelineItem = (entry) => {
     const link = safeUrl(entry.link);
     return `
@@ -169,6 +204,28 @@
         </section>`;
     },
 
+    certificates(section) {
+      if (!section.entries.length) {
+        return sectionShell(section, emptyState('Upload certificates from the dashboard.'));
+      }
+      return sectionShell(
+        section,
+        `<div class="card-grid" id="certGrid">${section.entries.map(renderCertificateCard).join('')}</div>`,
+      );
+    },
+
+    blog(section) {
+      if (!profile) return '';
+      const posts = section.entries || [];
+      if (!posts.length) {
+        return sectionShell(section, emptyState('No blog posts yet. Add your first post from the admin dashboard.'));
+      }
+      return sectionShell(
+        section,
+        `<div class="card-grid" id="blogGrid">${posts.map(renderBlogCard).join('')}</div>`,
+      );
+    },
+
     about(section) {
       if (!profile) return sectionShell(section, emptyState('Add your About Me text in the dashboard.'));
       const meta = [
@@ -215,8 +272,19 @@
       }
       return sectionShell(
         section,
-        `<div class="card-grid">${section.entries.map(renderCard).join('')}</div>`,
+        `<div class="project-toolbar">
+           <input type="search" id="projectSearch" class="project-search" placeholder="Search projects..." aria-label="Search projects">
+           <div class="project-filters" id="projectFilters"></div>
+         </div>
+         <div class="card-grid" id="projectGrid">${section.entries.map(renderCard).join('')}</div>`,
       );
+    },
+
+    blog(section) {
+      if (!section.entries.length) {
+        return sectionShell(section, emptyState('Add blog posts from the admin dashboard.'));
+      }
+      return sectionShell(section, `<div id="blogGrid" class="card-grid">${section.entries.map(renderBlogCard).join('')}</div>`);
     },
 
     education(section) {
@@ -235,7 +303,18 @@
       }
       return sectionShell(
         section,
-        `<div class="card-grid">${section.entries.map(renderCard).join('')}</div>`,
+        `<div class="card-grid" id="certGrid">${section.entries.map(renderCertificateCard).join('')}</div>`,
+      );
+    },
+
+    certificates(section) {
+      // Render certificates with cover images if available
+      if (!section.entries.length) {
+        return sectionShell(section, emptyState('Upload certificates from the dashboard.'));
+      }
+      return sectionShell(
+        section,
+        `<div class="card-grid" id="certGrid">${section.entries.map(renderCertificateCard).join('')}</div>`,
       );
     },
 
@@ -293,8 +372,17 @@
       );
     },
 
+    blog(section) {
+      if (!section.entries.length) {
+        return sectionShell(section, emptyState('No blog posts yet. Add your first post from the admin dashboard.'));
+      }
+      return sectionShell(
+        section,
+        `<div class="card-grid" id="blogGrid">${section.entries.map(renderBlogCard).join('')}</div>`,
+      );
+    },
+
     contact(section) {
-      if (!profile) return '';
       const cards = [];
       const add = (label, value, href) => {
         if (!value) return;
@@ -380,6 +468,49 @@
     return sectionShell(section, `<div class="skill-groups">${html}</div>`);
   }
 
+  function setupProjectSearch() {
+    const input = document.getElementById('projectSearch');
+    const grid = document.getElementById('projectGrid');
+    if (!input || !grid) return;
+    input.addEventListener('input', () => {
+      const term = input.value.trim().toLowerCase();
+      for (const card of grid.querySelectorAll('.project-card')) {
+        const text = card.textContent.toLowerCase();
+        card.style.display = text.includes(term) ? '' : 'none';
+      }
+    });
+  }
+
+  async function loadGitHubRepos() {
+    const container = document.getElementById('githubRepos');
+    if (!container) return;
+    try {
+      const response = await fetch('/api/github');
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'GitHub unavailable');
+      if (!data.repos?.length) {
+        container.innerHTML = `<div class="empty-state">No public repositories yet. Visit <a href="${esc(data.profileUrl)}" target="_blank" rel="noopener noreferrer">GitHub</a>.</div>`;
+        return;
+      }
+      container.innerHTML = data.repos.map((repo) => `
+        <article class="glass project-card reveal">
+          <div class="card-body">
+            <h3 class="card-title">${esc(repo.name)}</h3>
+            ${repo.description ? `<p class="card-text">${esc(repo.description)}</p>` : ''}
+            <div class="tag-row">
+              ${repo.language ? `<span class="tag">${esc(repo.language)}</span>` : ''}
+              <span class="tag">★ ${repo.stars}</span>
+              <span class="tag">⑂ ${repo.forks}</span>
+            </div>
+            <div class="card-footer"><a class="card-link" href="${esc(repo.url)}" target="_blank" rel="noopener noreferrer">View on GitHub <span aria-hidden="true">&rarr;</span></a></div>
+          </div>
+        </article>`).join('');
+      observeReveals();
+    } catch (error) {
+      container.innerHTML = `<div class="empty-state">GitHub data unavailable. <a href="https://github.com/ayuvasai0605" target="_blank" rel="noopener noreferrer">Visit GitHub</a>.</div>`;
+    }
+  }
+
   function renderGeneric(section) {
     if (!section.entries.length) {
       return sectionShell(section, emptyState('Add content for this section in the dashboard.'));
@@ -443,6 +574,8 @@
     observeReveals();
     setupScrollSpy();
     setupContactForm();
+    setupProjectSearch();
+    loadGitHubRepos();
   }
 
   function setupContactForm() {
@@ -529,6 +662,73 @@
   function setupChrome() {
     const year = document.getElementById('year');
     if (year) year.textContent = new Date().getFullYear();
+
+    // Theme toggle
+    const themeToggle = document.getElementById('themeToggle');
+    if (themeToggle) {
+      // Check for saved theme or prefers-color-scheme
+      const saved = localStorage.getItem('theme');
+      if (saved) document.documentElement.dataset.theme = saved;
+      else if (window.matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light';
+
+      themeToggle.addEventListener('click', () => {
+        const current = document.documentElement.dataset.theme || 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem('theme', next);
+      });
+    }
+
+    // QR code toggle
+    const qrToggle = document.getElementById('qrToggle');
+    const qrModal = document.getElementById('qrModal');
+    const qrClose = document.getElementById('qrClose');
+    const qrCodeCanvas = document.getElementById('qrCodeCanvas');
+    const qrText = document.getElementById('qrText');
+
+    if (qrToggle && qrModal) {
+      qrToggle.addEventListener('click', () => {
+        const profile = document.getElementById('sectionsRoot')?.dataset?.profile || '';
+        const text = window.location.origin + '/#home';
+        qrText.textContent = text;
+
+        // Generate QR code using a simple approach
+        if (qrCodeCanvas) {
+          const size = 128;
+          qrCodeCanvas.width = size;
+          qrCodeCanvas.height = size;
+          const ctx = qrCodeCanvas.getContext('2d');
+          ctx.fillStyle = '#05050b';
+          ctx.fillRect(0, 0, size, size);
+
+          // Simple QR-like pattern using encoded text
+          // In a full implementation, use a QR library
+          ctx.fillStyle = '#7c5cff';
+          ctx.fillText(text.substring(0, 20) + '...', 20, size / 2);
+        }
+        qrModal.hidden = false;
+        document.body.style.overflow = 'hidden';
+      });
+
+      if (qrClose) {
+        qrClose.addEventListener('click', closeQrModal);
+      }
+
+      qrModal.addEventListener('click', (e) => {
+        if (e.target === qrModal) closeQrModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !qrModal.hidden) closeQrModal();
+      });
+    }
+  }
+
+  function closeQrModal() {
+    const qrModal = document.getElementById('qrModal');
+    if (qrModal) qrModal.hidden = true;
+    document.body.style.overflow = '';
+  }
 
     const onScroll = () => {
       const top = window.scrollY;

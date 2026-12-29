@@ -12,6 +12,14 @@ import {
   SESSION_COOKIE,
 } from './auth.js';
 
+function slugify(value) {
+  const base = text(value, 60)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return base || `section-${Date.now().toString(36)}`;
+}
+
 /* ------------------------------------------------------------------ */
 /* Login attempt limit (per IP, in memory)                             */
 /* ------------------------------------------------------------------ */
@@ -406,6 +414,98 @@ admin.delete('/files/:id', async (req, res, next) => {
 });
 
 /* ---------- Contact messages ---------- */
+admin.get('/blog-posts', async (req, res, next) => {
+  try {
+    const result = await query(
+      'SELECT id, title, slug, summary, cover_image, tags, published, created_at FROM blog_posts ORDER BY created_at DESC'
+    );
+    res.json({ blogPosts: result.rows });
+  } catch (error) {
+    next(error);
+  }
+});
+
+admin.post('/blog-posts', async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const slug = body.slugify ? slugify(body.title) : slugify(body.title);
+    const exists = await query('SELECT 1 FROM blog_posts WHERE slug = $1', [slug]);
+    if (exists.rowCount > 0) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+    const result = await query(
+      `INSERT INTO blog_posts (title, slug, summary, body, cover_image, tags, published)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [text(body.title, 200), slug, text(body.summary, 500), text(body.body, 10000), text(body.cover_image, 500), text(body.tags, 500), Boolean(body.published)],
+    );
+    res.status(201).json({ ok: true, blogPost: result.rows[0] });
+  } catch (error) {
+    next(error);
+  }
+});
+
+admin.put('/blog-posts/:id', async (req, res, next) => {
+  try {
+    const id = intOrNull(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Bad blog post id.' });
+    const body = req.body || {};
+    const slug = body.slugify ? slugify(body.title) : slugify(body.title);
+    const exists = await query(`SELECT 1 FROM blog_posts WHERE slug = $1 AND id != $2`, [slug, id]);
+    if (exists.rowCount > 0) slug = `${slug}-${Date.now().toString(36).slice(-4)}`;
+    const result = await query(
+      `UPDATE blog_posts SET
+         title = COALESCE($1, title),
+         slug = $2,
+         summary = COALESCE($3, summary),
+         body = COALESCE($4, body),
+         cover_image = COALESCE($5, cover_image),
+         tags = COALESCE($6, tags),
+         published = COALESCE($7, published),
+         updated_at = now()
+       WHERE id = $8 RETURNING *`,
+      [
+        body.title === undefined ? null : text(body.title, 200) || 'Untitled',
+        slug,
+        body.summary === undefined ? null : text(body.summary, 500),
+        body.body === undefined ? null : text(body.body, 10000),
+        body.cover_image === undefined ? null : text(body.cover_image, 500),
+        body.tags === undefined ? null : text(body.tags, 500),
+        body.published === undefined ? null : Boolean(body.published),
+        id,
+      ],
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: 'Blog post not found.' });
+    res.json({ ok: true, blogPost: result.rows[0] });
+  } catch (error) {
+    next(error);
+  }
+});
+
+admin.delete('/blog-posts/:id', async (req, res, next) => {
+  try {
+    const id = intOrNull(req.params.id);
+    if (!id) return res.status(400).json({ error: 'Bad blog post id.' });
+    await query('DELETE FROM blog_posts WHERE id = $1', [id]);
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+admin.get('/analytics', async (req, res, next) => {
+  try {
+    // Simple page view tracking endpoint
+    const { ip } = req.body || {};
+    const ua = req.get('User-Agent') || '';
+    const url = req.originalUrl || req.url;
+
+    // Store analytics event (basic - just log it)
+    console.log('Analytics:', { ip, ua, url, timestamp: new Date().toISOString() });
+
+    res.json({ ok: true, tracked: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
 admin.get('/messages', async (req, res, next) => {
   try {
     const result = await query(

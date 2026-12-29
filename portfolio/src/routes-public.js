@@ -138,6 +138,62 @@ router.post('/contact', contactLimiter, async (req, res, next) => {
   }
 });
 
+/** GitHub public repositories integration (cached in memory for 10 minutes). */
+const githubCache = { data: null, fetchedAt: 0 };
+const GITHUB_TTL = 10 * 60 * 1000;
+
+/** Get published blog posts for public pages. */
+router.get('/blog-posts', async (req, res, next) => {
+  try {
+    const result = await query(
+      'SELECT id, title, slug, summary, cover_image, tags, published, created_at FROM blog_posts WHERE published = true ORDER BY created_at DESC'
+    );
+    res.json({ blogPosts: result.rows });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/github', async (req, res, next) => {
+  try {
+    const username = process.env.GITHUB_USERNAME || 'ayuvasai0605';
+    const now = Date.now();
+    if (githubCache.data && now - githubCache.fetchedAt < GITHUB_TTL) {
+      return res.json(githubCache.data);
+    }
+
+    const headers = { 'Accept': 'application/vnd.github+json', 'User-Agent': 'yuva-sai-portfolio' };
+    if (process.env.GITHUB_TOKEN) headers['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
+
+    const response = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}/repos?sort=updated&per_page=30`, { headers });
+    if (!response.ok) {
+      return res.status(response.status).json({ error: 'GitHub API unavailable', fallback: `https://github.com/${username}` });
+    }
+    const repos = await response.json();
+    const data = {
+      username,
+      profileUrl: `https://github.com/${username}`,
+      repos: repos
+        .filter((repo) => !repo.fork)
+        .map((repo) => ({
+          name: repo.name,
+          description: repo.description || '',
+          language: repo.language || '',
+          url: repo.html_url,
+          stars: repo.stargazers_count || 0,
+          forks: repo.forks_count || 0,
+          updatedAt: repo.updated_at,
+          topics: repo.topics || [],
+        })),
+    };
+    githubCache.data = data;
+    githubCache.fetchedAt = now;
+    res.json(data);
+  } catch (error) {
+    next(error);
+  }
+});
+
 router.get('/files/:id', async (req, res, next) => {
   try {
     const id = Number(req.params.id);

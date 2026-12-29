@@ -100,6 +100,19 @@ CREATE TABLE IF NOT EXISTS contact_messages (
   created_at timestamptz NOT NULL DEFAULT now(),
   read boolean NOT NULL DEFAULT false
 );
+
+CREATE TABLE IF NOT EXISTS blog_posts (
+  id serial PRIMARY KEY,
+  title text NOT NULL DEFAULT '',
+  slug text NOT NULL UNIQUE,
+  summary text NOT NULL DEFAULT '',
+  body text NOT NULL DEFAULT '',
+  cover_image text NOT NULL DEFAULT '',
+  tags text NOT NULL DEFAULT '',
+  published boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
 `;
 
 const DEFAULT_SECTIONS = [
@@ -108,6 +121,8 @@ const DEFAULT_SECTIONS = [
   ['skills', 'Skills', 'What I can do', 30, true, false],
   ['technologies', 'Technologies', 'Tools I work with', 40, true, false],
   ['projects', 'Projects', 'Things I have built', 50, true, false],
+  ['github', 'GitHub', 'Open source repositories', 55, true, false],
+  ['blog', 'Blog', 'Technical articles and posts', 56, true, false],
   ['education', 'Education', 'Academic background', 60, true, true],
   ['certifications', 'Certifications', 'Courses and credentials', 70, true, false],
   ['experience', 'Experience', 'Work and internships', 80, true, false],

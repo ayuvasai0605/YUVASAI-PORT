@@ -3,6 +3,20 @@
    ============================================================ */
 :root {
   --black: #05050b;
+}
+
+:root[data-theme="light"] {
+  --black: #f5f6ff;
+  --navy: #eef0ff;
+  --navy-2: #e4e7ff;
+  --text: #1a1d3a;
+  --muted: #4a4f7a;
+  --faint: #7b81a3;
+  --line: rgba(99, 102, 241, 0.2);
+  --glass: rgba(255, 255, 255, 0.7);
+  --glass-strong: rgba(255, 255, 255, 0.9);
+  --shadow: 0 24px 60px -24px rgba(99, 102, 241, 0.25);
+}
   --navy: #070b1c;
   --navy-2: #0b1230;
   --purple: #7c5cff;
@@ -799,6 +813,97 @@ button { font: inherit; }
   backdrop-filter: blur(12px);
 }
 
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(5, 6, 16, 0.95);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.modal[hidden] { display: none; }
+
+.modal-card {
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 2rem;
+  width: 90%;
+  max-width: 320px;
+  transform: scale(0.9) translateY(20px);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal[hidden] .modal-card { display: none; }
+
+.modal-card[open] { transform: scale(1) translateY(0); }
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.modal-head h2 {
+  font-size: 1.25rem;
+  color: var(--text);
+  margin: 0;
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s;
+}
+
+.icon-btn:hover {
+  background: rgba(124, 92, 255, 0.2);
+}
+
+.modal-body {
+  text-align: center;
+}
+
+#qrCodeCanvas {
+  margin: 0 auto 1rem;
+  display: block;
+}
+
+#qrText {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+#qrCopy {
+  width: 100%;
+  padding: 0.6rem 1rem;
+  background: linear-gradient(120deg, var(--purple), var(--purple-2));
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+#qrCopy:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px -8px rgba(124, 92, 255, 0.4);
+}
+
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 /* Skeleton */
@@ -862,6 +967,29 @@ button { font: inherit; }
 
 @media (max-width: 1180px) {
   .nav-toggle { display: flex; align-items: center; }
+}
+
+.theme-toggle {
+  display: inline-block;
+  padding: 0.5rem 0.8rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: rgba(124, 92, 255, 0.1);
+  color: var(--text);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+  white-space: nowrap;
+}
+
+.theme-toggle:hover {
+  background: rgba(124, 92, 255, 0.2);
+  border-color: rgba(124, 92, 255, 0.4);
+}
+
+@media (prefers-color-scheme: light) and (data-theme="light") {
+  .theme-toggle { display: inline-block; }
+}
 
   .nav {
     position: fixed;
