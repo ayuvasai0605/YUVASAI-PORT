@@ -17,6 +17,22 @@ logouts and redeploys. Only the owner can change content.
 - Only confirmed owner details are pre-filled. Every other section is empty and
   waits for you to add content from the dashboard.
 
+## Extra features
+
+- **Installable app (PWA)**: `public/manifest.webmanifest` and `public/sw.js`
+  let visitors install the site. The service worker caches only public static
+  files and never `/api` or `/admin` data. Run `npm run icons` to rebuild the
+  PNG icons in `public/assets/`.
+- **Blog article pages**: each published post has its own URL (`/blog/<slug>`)
+  with its own title, description and social preview tags. These URLs are also
+  listed in `/sitemap.xml`.
+- **Custom 404 page**: unknown URLs return `public/404.html` with a 404 status.
+- **Request origin check**: `POST` requests to `/api` from another site are
+  rejected (CSRF protection).
+- **AI portfolio assistant**: a floating chat widget answers from published
+  portfolio content. Uses `OPENAI_API_KEY` when set, otherwise a built-in
+  local answer engine.
+
 ## New content rules
 
 - Entries have a **status**: `draft`, `published` or `archived`.
@@ -45,6 +61,10 @@ ADMIN_USERNAME=admin
 ADMIN_PASSWORD=your-strong-password
 SESSION_SECRET=any-long-random-text
 PORT=3000
+# Optional AI assistant (OpenAI-compatible). Leave empty for the built-in engine.
+OPENAI_API_KEY=
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-4o-mini
 ```
 
 Start the site:

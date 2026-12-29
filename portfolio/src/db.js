@@ -234,39 +234,6 @@ export async function initDatabase() {
     }
   }
 
-  const skills = await query(
-    `SELECT count(*)::int AS count FROM entries e
-     JOIN sections s ON s.id = e.section_id WHERE s.slug = 'skills'`,
-  );
-  if (skills.rows[0].count === 0) {
-    const skillRows = [
-      ['Java', 'Programming'],
-      ['Python', 'Programming'],
-      ['JavaScript', 'Programming'],
-      ['HTML', 'Web Development'],
-      ['CSS', 'Web Development'],
-      ['JavaScript', 'Web Development'],
-      ['SQL', 'Database'],
-      ['PostgreSQL', 'Database'],
-      ['Cybersecurity Fundamentals', 'Cybersecurity'],
-      ['Network Security', 'Cybersecurity'],
-      ['Ethical Hacking Fundamentals', 'Cybersecurity'],
-      ['Phishing Detection', 'Cybersecurity'],
-      ['Security Awareness', 'Cybersecurity'],
-      ['Git', 'Tools'],
-      ['GitHub', 'Tools'],
-      ['VS Code', 'Tools'],
-    ];
-    for (let i = 0; i < skillRows.length; i++) {
-      const [title, category] = skillRows[i];
-      await query(
-        `INSERT INTO entries (section_id, title, subtitle, description, period, link, tags, sort)
-         SELECT id, $1, $2, '', '', '', '', $3 FROM sections WHERE slug = 'skills'`,
-        [title, category, (i + 1) * 10],
-      );
-    }
-  }
-
   const education = await query(
     `SELECT count(*)::int AS count FROM entries e
      JOIN sections s ON s.id = e.section_id WHERE s.slug = 'education'`,

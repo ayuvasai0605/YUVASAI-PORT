@@ -351,6 +351,160 @@ router.get('/qr', (req, res) => {
   }
 });
 
+/** AI portfolio assistant: answers from published portfolio content only. */
+const assistantAttempts = new Map();
+const ASSISTANT_MAX = 20;
+const ASSISTANT_WINDOW = 60 * 60 * 1000;
+
+function assistantLimiter(req, res, next) {
+  const key = req.ip || 'unknown';
+  const now = Date.now();
+  const record = assistantAttempts.get(key);
+  if (record && now - record.first < ASSISTANT_WINDOW && record.count >= ASSISTANT_MAX) {
+    return res.status(429).json({ error: 'Too many questions. Please try again later.' });
+  }
+  if (!record || now - record.first >= ASSISTANT_WINDOW) {
+    assistantAttempts.set(key, { count: 0, first: now });
+  }
+  next();
+}
+
+async function buildAssistantContext() {
+  const profile = await loadProfile();
+  const sectionsResult = await query('SELECT * FROM sections WHERE visible = true ORDER BY sort, id');
+  const entriesResult = await query(
+    "SELECT e.*, s.slug AS section_slug, s.title AS section_title FROM entries e JOIN sections s ON s.id = e.section_id WHERE s.visible = true AND e.status = 'published' ORDER BY s.sort, e.sort, e.id",
+  );
+  const postsResult = await query(
+    "SELECT title, slug, summary, body, tags FROM blog_posts WHERE published = true AND archived = false ORDER BY created_at DESC",
+  );
+
+  const lines = [];
+  if (profile) {
+    lines.push('PROFILE');
+    lines.push(`Name: ${profile.fullName}`);
+    if (profile.roleTitle) lines.push(`Role: ${profile.roleTitle}`);
+    if (profile.degree || profile.branch) lines.push(`Degree: ${[profile.degree, profile.branch].filter(Boolean).join(' - ')}`);
+    if (profile.college) lines.push(`College: ${profile.college}`);
+    if (profile.graduation) lines.push(`Graduation: ${profile.graduation}`);
+    if (profile.tagline) lines.push(`Tagline: ${profile.tagline}`);
+    if (profile.about) lines.push(`About: ${profile.about}`);
+    if (profile.email) lines.push(`Email: ${profile.email}`);
+    if (profile.phone) lines.push(`Phone: ${profile.phone}`);
+    if (profile.location) lines.push(`Location: ${profile.location}`);
+    if (profile.githubUrl) lines.push(`GitHub: ${profile.githubUrl}`);
+    if (profile.linkedinUrl) lines.push(`LinkedIn: ${profile.linkedinUrl}`);
+    if (profile.leetcodeUrl) lines.push(`LeetCode: ${profile.leetcodeUrl}`);
+  }
+
+  const bySection = new Map();
+  for (const row of entriesResult.rows) {
+    if (!bySection.has(row.section_slug)) bySection.set(row.section_slug, []);
+    bySection.get(row.section_slug).push(row);
+  }
+
+  for (const section of sectionsResult.rows) {
+    const entries = bySection.get(section.slug) || [];
+    if (!entries.length && section.slug !== 'home') continue;
+    lines.push('');
+    lines.push(`SECTION: ${section.title}${section.subtitle ? ' - ' + section.subtitle : ''}`);
+    for (const entry of entries) {
+      const parts = [entry.title];
+      if (entry.subtitle) parts.push(entry.subtitle);
+      if (entry.period) parts.push(entry.period);
+      lines.push('- ' + parts.join(' | '));
+      if (entry.description) lines.push('  ' + entry.description);
+      if (entry.tags) lines.push('  Tags: ' + entry.tags);
+      if (entry.proficiency) lines.push('  Proficiency: ' + entry.proficiency);
+      if (entry.problem) lines.push('  Problem: ' + entry.problem);
+      if (entry.solution) lines.push('  Solution: ' + entry.solution);
+      if (entry.architecture) lines.push('  Architecture: ' + entry.architecture);
+      if (entry.results) lines.push('  Results: ' + entry.results);
+      if (entry.improvements) lines.push('  Future: ' + entry.improvements);
+      if (entry.link) lines.push('  Link: ' + entry.link);
+    }
+  }
+
+  if (postsResult.rows.length) {
+    lines.push('');
+    lines.push('BLOG POSTS');
+    for (const post of postsResult.rows) {
+      lines.push(`- ${post.title}`);
+      if (post.summary) lines.push('  ' + post.summary);
+      if (post.body) lines.push('  ' + String(post.body).slice(0, 800));
+      if (post.tags) lines.push('  Tags: ' + post.tags);
+    }
+  }
+
+  return lines.join('\n').slice(0, 18000);
+}
+
+function localAnswer(question, context) {
+  const q = String(question || '').toLowerCase();
+  const sentences = context.split(/\n/).filter(Boolean);
+  const scored = sentences.map((line) => {
+    const words = q.split(/\W+/).filter((w) => w.length > 2);
+    let score = 0;
+    for (const word of words) if (line.toLowerCase().includes(word)) score += 1;
+    return { line, score };
+  });
+  const top = scored.filter((item) => item.score > 0).sort((a, b) => b.score - a.score).slice(0, 6);
+  if (!top.length) {
+    return 'I do not have a specific answer for that. Try asking about my skills, projects, education, GitHub, blog posts, resume, or contact details.';
+  }
+  return top.map((item) => item.line.trim()).join('\n');
+}
+
+router.post('/assistant', assistantLimiter, async (req, res, next) => {
+  try {
+    const question = clean(req.body?.question, 500);
+    if (!question) return res.status(400).json({ error: 'Ask a question.' });
+    const context = await buildAssistantContext();
+    const record = assistantAttempts.get(req.ip || 'unknown');
+    if (record) record.count += 1;
+
+    const apiKey = process.env.OPENAI_API_KEY || process.env.AI_API_KEY;
+    if (apiKey) {
+      const base = (process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/$/, '');
+      const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+      try {
+        const response = await fetch(`${base}/chat/completions`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model,
+            temperature: 0.2,
+            max_tokens: 300,
+            messages: [
+              {
+                role: 'system',
+                content:
+                  'You are an assistant for Avvari Yuva Sai\'s portfolio website. Answer only using the provided portfolio information. If the answer is not in the information, say you do not know. Keep answers short and helpful. Never invent facts.',
+              },
+              { role: 'user', content: `Portfolio information:\n${context}\n\nQuestion: ${question}` },
+            ],
+          }),
+          signal: AbortSignal.timeout(15000),
+        });
+        if (response.ok) {
+          const data = await response.json();
+          const answer = data?.choices?.[0]?.message?.content?.trim();
+          if (answer) return res.json({ answer, source: 'ai' });
+        }
+      } catch (error) {
+        console.error('Assistant API error:', error.message);
+      }
+    }
+
+    return res.json({ answer: localAnswer(question, context), source: 'local' });
+  } catch (error) {
+    next(error);
+  }
+});
+
 /** Serves images, certificates and the resume from the database. */
 router.get('/files/:id', async (req, res, next) => {
   try {

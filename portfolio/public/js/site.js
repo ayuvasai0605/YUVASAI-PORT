@@ -216,6 +216,10 @@
               <span class="avatar-badge">${initials(name)} &middot; Cyber Security</span>
             </div>
           </div>
+          <a class="scroll-indicator reveal" href="#about" aria-label="Scroll down">
+            <span class="scroll-indicator-dot" aria-hidden="true"></span>
+            <span class="scroll-indicator-line" aria-hidden="true"></span>
+          </a>
         </section>`;
     },
 
@@ -722,8 +726,36 @@
 
   /* ---------------- interactions ---------------- */
   function observeReveals() {
-    // Content must always be visible. Do not hide cards until scroll.
-    document.querySelectorAll('.reveal').forEach((node) => node.classList.add('in'));
+    const revealNodes = Array.from(document.querySelectorAll('.reveal'));
+    if (!revealNodes.length) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+      revealNodes.forEach((node) => node.classList.add('in'));
+      return;
+    }
+    // Stagger delays per parent group.
+    const groups = new Map();
+    revealNodes.forEach((node) => {
+      const parent = node.parentElement || document.body;
+      if (!groups.has(parent)) groups.set(parent, []);
+      groups.get(parent).push(node);
+    });
+    groups.forEach((list) => {
+      list.forEach((node, index) => {
+        node.style.transitionDelay = `${Math.min(index, 10) * 90}ms`;
+      });
+    });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -6% 0px' },
+    );
+    revealNodes.forEach((node) => observer.observe(node));
   }
 
   function setupScrollSpy() {
@@ -1143,9 +1175,61 @@
     }
   }
 
+  function setupAssistant() {
+    const toggle = document.getElementById('assistantToggle');
+    const panel = document.getElementById('assistantPanel');
+    const close = document.getElementById('assistantClose');
+    const form = document.getElementById('assistantForm');
+    const input = document.getElementById('assistantInput');
+    const messages = document.getElementById('assistantMessages');
+    if (!toggle || !panel) return;
+    const addMessage = (text, kind) => {
+      const node = document.createElement('div');
+      node.className = `assistant-msg ${kind}`;
+      node.textContent = text;
+      messages.appendChild(node);
+      messages.scrollTop = messages.scrollHeight;
+    };
+    toggle.addEventListener('click', () => {
+      panel.hidden = !panel.hidden;
+      if (!panel.hidden && !messages.childElementCount) {
+        addMessage('Hi! Ask me about skills, projects, education, GitHub, blog posts, resume, or contact details.', 'bot');
+      }
+      if (!panel.hidden) input?.focus();
+    });
+    close?.addEventListener('click', () => { panel.hidden = true; });
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const question = (input?.value || '').trim();
+      if (!question) return;
+      addMessage(question, 'user');
+      if (input) input.value = '';
+      const typing = document.createElement('div');
+      typing.className = 'assistant-msg bot';
+      typing.textContent = 'Thinking...';
+      messages.appendChild(typing);
+      messages.scrollTop = messages.scrollHeight;
+      try {
+        const response = await fetch('/api/assistant', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question }),
+        });
+        const data = await response.json().catch(() => ({}));
+        typing.remove();
+        if (!response.ok) throw new Error(data.error || 'Assistant unavailable');
+        addMessage(data.answer || 'No answer.', 'bot');
+      } catch (error) {
+        typing.remove();
+        addMessage(error.message || 'Assistant unavailable.', 'bot');
+      }
+    });
+  }
+
   setupChrome();
   setupDetails();
   setupCommandPalette();
+  setupAssistant();
   registerServiceWorker();
   load();
 })();

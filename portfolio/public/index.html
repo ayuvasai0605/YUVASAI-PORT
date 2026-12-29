@@ -25,6 +25,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>document.documentElement.classList.add('js');</script>
   <link rel="stylesheet" href="/css/styles.css">
   <script type="application/ld+json">
   {
@@ -87,7 +88,7 @@
     </div>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer reveal">
     <div class="container footer-inner">
       <div class="footer-brand">
         <span class="brand-mark small" aria-hidden="true">AY</span>
@@ -156,6 +157,20 @@
       </div>
       <ul class="cmd-results" id="cmdResults" role="listbox" aria-label="Quick navigation results"></ul>
     </div>
+  </div>
+
+  <!-- AI portfolio assistant -->
+  <button class="assistant-toggle" id="assistantToggle" type="button" aria-label="Open portfolio assistant">Ask</button>
+  <div class="assistant-panel" id="assistantPanel" hidden>
+    <div class="assistant-head">
+      <strong>Portfolio assistant</strong>
+      <button class="icon-btn" type="button" id="assistantClose" aria-label="Close">&times;</button>
+    </div>
+    <div class="assistant-messages" id="assistantMessages"></div>
+    <form class="assistant-form" id="assistantForm">
+      <input type="text" id="assistantInput" placeholder="Ask about my skills, projects..." aria-label="Question" maxlength="500" required>
+      <button class="btn btn-primary btn-sm" type="submit">Send</button>
+    </form>
   </div>
 
   <script src="/js/site.js" defer></script>

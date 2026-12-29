@@ -332,9 +332,9 @@ registration for admin accounts unless explicitly required.
 ## 10. Design requirements
 
 -   Premium, modern technology portfolio.
--   Dark theme by default, with optional light theme.
--   Deep navy/near-black backgrounds with teal and sky-blue accents ("Midnight Teal" palette).
--   Headings use Space Grotesk. Body text uses Plus Jakarta Sans.
+-   Light theme by default, with an optional dark theme.
+-   Light backgrounds with blue, violet and cyan accents ("Midnight Light" palette).
+-   Headings use Manrope. Body text uses Inter. Plus Jakarta Sans is available for accents.
 -   Consistent typography, spacing, and component styles.
 -   All content is visible on load. Scroll effects must not hide text or cards.
 -   Professional profile image.
@@ -702,144 +702,607 @@ Scores are targets, not guarantees.
 
 ------------------------------------------------------------------------
 
-# Part 3 --- Master Implementation Prompt
+# Part 3 --- Master Implementation Prompt (Updated)
 
 Use this prompt with Freebuff or your chosen AI development tool when
 updating the existing portfolio.
 
 ## Master prompt
 
-Upgrade my existing personal portfolio into a premium, full-stack,
-responsive, editable technology portfolio.
+# MASTER PROMPT: COMPLETE PERSONAL PORTFOLIO REDESIGN, REFINEMENT & UPGRADE
 
-### Personal information
+## Project: Avvari Yuva Sai – Personal Technology Portfolio
 
--   Name: Avvari Yuva Sai
--   Education: B.Tech --- CSE (Cyber Security)
--   College: RGMCET, Nandyal
--   GitHub: https://github.com/ayuvasai0605
--   LinkedIn: Keep editable.
--   Professional level: Beginner / Student Developer.
--   Career interests: Cybersecurity, Software Development, AI and
-    Technology.
+### Role
 
-### Mandatory instructions
+Act as an expert UI/UX designer, frontend developer, backend developer, database architect, and cybersecurity engineer.
 
-1.  First inspect the complete existing project and understand its
-    architecture, dependencies, routes, and current features.
-2.  Preserve working functionality and existing project data.
-3.  Identify bugs, incomplete features, security issues, and design
-    problems.
-4.  Upgrade the existing project rather than creating an unrelated
-    replacement.
-5.  Do not hardcode content that should be editable.
-6.  Manage all important portfolio content through the admin dashboard.
-7.  Do not invent personal information, achievements, certificates,
-    experience, or skills.
-8.  Use editable placeholders for information not yet provided.
-9.  Explain major architectural changes and breaking-change risks before
-    implementing them.
-10. Work phase by phase and test each feature before marking it
-    complete.
+Your task is to audit, redesign, improve, and upgrade my existing personal portfolio website into a premium, professional, modern, responsive, and fully manageable portfolio.
 
-### Required modules
+Do not just suggest improvements. Implement them in the existing project wherever possible.
 
--   Professional homepage and hero section.
--   About Me.
--   Technical skills with categories and proficiency levels.
--   Projects showcase with search and filters.
--   Project detail pages and case studies.
--   Certifications and achievements gallery.
--   Education and experience timeline.
--   Resume upload and download.
--   GitHub integration.
--   Editable LinkedIn and social links.
--   Technical blog.
--   Contact form and email notifications.
--   Dark/light mode.
--   Responsive navigation and footer.
+## 1. Personal Information
 
-### Advanced features
+Use the following verified information:
 
--   Secure admin dashboard.
--   Database-backed content management.
--   Project and skills CRUD.
--   Certificate and image upload management.
--   Resume replacement.
--   Draft, published, and archived states.
--   SEO settings.
--   Visitor analytics.
--   QR code profile sharing.
--   Command palette with Ctrl+K.
--   GitHub activity section.
--   Optional AI portfolio assistant.
--   Optional PWA support.
+- Name: Avvari Yuva Sai
+- Education: B.Tech – Computer Science and Engineering (Cyber Security)
+- Institution: RGMCET, Nandyal
+- GitHub: https://github.com/ayuvasai0605
+- LinkedIn: Editable through the admin dashboard.
+- Career interests: Cybersecurity, Software Development, Artificial Intelligence, and Web Development.
+- Experience level: Beginner / Student Developer.
 
-### Technical preferences
+Do not invent personal achievements, work experience, certificates, technical skills, project results, or qualifications.
 
-Prefer Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Supabase
-PostgreSQL, Supabase Auth, Supabase Storage, GitHub API, and Vercel.
+All personal information must be editable through the admin dashboard.
 
-Inspect the existing project before choosing or changing technologies.
-Reuse a suitable existing stack if it is already working.
+## 2. Existing Project Audit – Mandatory First Step
 
-### UI/UX
+Before implementation, inspect the complete existing repository.
 
--   Premium modern technology portfolio.
--   Professional dark theme and optional light theme ("Midnight Teal").
--   Clean typography and consistent spacing.
--   Teal and sky-blue accents.
--   Responsive design.
--   Accessible components.
--   Subtle animations.
--   Fast loading.
--   No unnecessary visual clutter.
--   All content is visible as soon as it renders. Do not hide cards or text until scroll.
+Audit the following:
 
-### Design system (implemented)
+- Project structure.
+- Frontend technologies.
+- Backend technologies.
+- Database and database schema.
+- API endpoints.
+- Authentication.
+- Admin dashboard.
+- Existing website pages.
+- Current features.
+- Deployment configuration.
+- Security and performance.
 
--   Theme name: Midnight Teal.
--   Dark theme colours: background `#060b10`, surface `#0a1219`, text `#e9f2f5`, muted text `#a3b5c0`, faint text `#7e919e`, accent teal `#0d9488` and `#0e7490`, highlight mint `#5eead4`, info sky `#38bdf8`, line `rgba(148, 200, 220, 0.16)`.
--   Light theme colours: background `#f1f7f6`, text `#0f2024`, muted text `#40585f`, faint text `#647c84`, accent teal `#0f766e` and `#0e7490`, info `#0369a1`, line `rgba(15, 118, 110, 0.22)`.
--   Fonts: Space Grotesk for headings (weights 400 to 700). Plus Jakarta Sans for body text (weights 400 to 700).
--   Tokens are CSS custom properties in `public/css/styles.css` and `public/css/admin.css`.
--   Light theme uses `:root[data-theme="light"]`. The theme button stores the choice in `localStorage` (key: `theme`).
--   Cards use glass surfaces, 20 px radius, soft teal shadows, and lift on hover.
--   Content visibility: the `.reveal` class is visible by default. The site does not hide text or cards until scroll.
--   Admin dashboard uses the same palette and fonts as the public site.
+The previous audit identified Express, PostgreSQL (Neon), and vanilla HTML/CSS/JavaScript. Verify that these are still the actual technologies before making changes.
 
-### Security
+### Important rules
 
--   Secure admin authentication.
--   Protected admin routes and server-side operations.
--   Database RLS.
--   Input validation.
--   Secure file uploads.
--   Environment variables for secrets.
--   No exposed service-role keys.
--   Contact form rate limiting and spam protection.
+1. Preserve the existing working architecture wherever practical.
+2. Do not migrate frameworks or databases unnecessarily.
+3. Do not delete existing content or database records.
+4. Do not break existing APIs or functionality.
+5. Back up important data before database modifications.
+6. Fix existing errors before adding complicated new features.
+7. Ask for approval before destructive changes or major migrations.
 
-### Implementation phases
+First provide a concise audit report, then proceed with implementation.
 
-1.  Audit existing project.
-2.  Report bugs and missing features.
-3.  Propose architecture and database changes.
-4.  Implement responsive frontend.
-5.  Implement backend and database.
-6.  Build admin dashboard.
-7.  Integrate GitHub and contact services.
-8.  Implement advanced features.
-9.  Test functionality, security, and responsiveness.
-10. Deploy and verify production.
+## 3. Complete UI/UX Redesign
 
-### Final rule
+### Design direction
 
-Do not deliver only a beautiful static UI. Deliver a functional,
-database-connected, editable portfolio platform.
+Create a premium, clean, modern technology portfolio inspired by professional developer portfolios and high-quality SaaS interfaces.
 
-All important content must be manageable through the admin dashboard
-without modifying source code.
+**Default design: Attractive Light Theme.**
 
-Do not mark a feature complete until it has been implemented and tested.
-At the end, provide setup instructions, deployment instructions, a
-testing report, completed features, and remaining tasks.
+The website should feel bright, elegant, professional, and visually impressive.
+
+### Primary colour palette
+
+| Element | Colour |
+|---|---|
+| Main background | #F7F9FC |
+| Section background | #EEF3FA |
+| Card background | #FFFFFF |
+| Primary text | #172033 |
+| Secondary text | #64748B |
+| Primary blue | #2563EB |
+| Secondary violet | #7C3AED |
+| Highlight cyan | #06B6D4 |
+| Borders | #E2E8F0 |
+| Success | #16A34A |
+
+Use blue-to-violet gradients selectively.
+
+### Background design
+
+- Soft gradient backgrounds.
+- Subtle abstract technology patterns.
+- Light grid textures.
+- Elegant section transitions.
+- Soft shadows.
+- Clean white surfaces.
+- Balanced whitespace.
+
+Avoid excessive gradients, unnecessary animations, and cluttered layouts.
+
+### Typography
+
+Use modern fonts such as:
+
+- Inter.
+- Manrope.
+- Plus Jakarta Sans.
+
+Maintain consistent font sizes, spacing, weights, and line heights.
+
+### Theme settings
+
+- Light mode must load by default.
+- Add an optional dark-mode toggle.
+- Create a separate professional dark palette.
+- Ensure readable contrast in both modes.
+- Persist the user's theme preference where supported.
+
+## 4. Website Pages and Sections
+
+### A. Home / Hero
+
+Create an impressive first section containing:
+
+- My name.
+- Professional introduction.
+- Student developer title.
+- Profile image or professional avatar.
+- Short description.
+- View Projects button.
+- Download Resume button.
+- GitHub link.
+- LinkedIn link.
+- Subtle background animations.
+
+### B. About Me
+
+Include editable information about:
+
+- Academic background.
+- Technical interests.
+- Career goals.
+- Personal introduction.
+- Professional objectives.
+
+### C. Technical Skills
+
+Organize skills into:
+
+- Programming Languages.
+- Web Development.
+- Cybersecurity.
+- Databases.
+- Development Tools.
+- Cloud Technologies.
+- Artificial Intelligence.
+
+Use attractive skill cards, icons, and category filters.
+
+Only display skills that have been confirmed. Do not create fake proficiency percentages.
+
+### D. Projects
+
+Create modern project cards with:
+
+- Project title.
+- Project thumbnail.
+- Description.
+- Technology stack.
+- Features.
+- GitHub repository.
+- Live demo.
+- Project status.
+- Detailed project information.
+
+Include project search, category filtering, and featured projects.
+
+### E. Education
+
+Display institution, degree, department, academic period, and other verified details.
+
+### F. Certifications
+
+Support certificate title, issuing organization, issue date, credential ID, verification link, and certificate image or PDF.
+
+### G. Experience
+
+Support internships, training, workshops, and professional experience.
+
+Do not display fabricated experience.
+
+### H. Achievements
+
+Provide editable entries for verified academic, technical, and professional achievements.
+
+### I. Resume
+
+Include:
+
+- Resume preview.
+- Download option.
+- Resume upload through admin.
+- Mobile-friendly viewing.
+
+### J. Contact
+
+Include:
+
+- Name.
+- Email.
+- Subject.
+- Message.
+- Submit button.
+- Contact details.
+- Social links.
+
+Implement validation, spam protection, success messages, and error handling.
+
+### K. Footer
+
+Include navigation links, social links, email, short introduction, and copyright information.
+
+## 5. Advanced Features
+
+Add the following features in a practical and maintainable way.
+
+### GitHub integration
+
+GitHub: https://github.com/ayuvasai0605
+
+Display selected public repositories, descriptions, languages, and repository links.
+
+Handle API limits and failures gracefully.
+
+### Technical blog
+
+Create a blog system with:
+
+- Article creation and editing.
+- Categories and tags.
+- Search.
+- Draft and published states.
+- Individual article pages.
+
+### Project case studies
+
+Support detailed project documentation covering:
+
+- Problem statement.
+- Solution.
+- Architecture.
+- Technologies.
+- Implementation.
+- Screenshots.
+- Results.
+- Future improvements.
+
+### Command palette
+
+Add Ctrl+K keyboard navigation with shortcuts to the main website sections.
+
+### QR code
+
+Generate a downloadable QR code that opens my portfolio.
+
+### Analytics
+
+Create an admin analytics page showing available metrics such as visits, popular pages, project views, and contact submissions.
+
+Respect visitor privacy.
+
+### AI portfolio assistant
+
+Optionally implement an AI assistant that answers questions using verified, published portfolio information only.
+
+Protect API keys and apply suitable usage limits.
+
+### PWA
+
+If compatible with the existing project, implement installability, a web app manifest, icons, and safe caching.
+
+Never cache private admin information.
+
+### Other improvements
+
+Consider:
+
+- Testimonials.
+- Project changelog.
+- Custom 404 page.
+- Search functionality.
+- Back-to-top button.
+- Social sharing previews.
+- Sitemap.
+- Robots.txt.
+
+Prioritize useful features over unnecessary complexity.
+
+## 6. Admin Dashboard Redesign
+
+Redesign the admin dashboard using a professional light interface.
+
+### Visual design
+
+- White sidebar.
+- Light grey background.
+- White content cards.
+- Blue primary buttons.
+- Professional icons.
+- Clean tables.
+- Consistent forms.
+- Responsive layout.
+
+### Admin modules
+
+1. Dashboard Overview.
+2. Profile Management.
+3. About Me.
+4. Skills.
+5. Projects.
+6. Project Images.
+7. Education.
+8. Certifications.
+9. Experience.
+10. Achievements.
+11. Blog.
+12. Resume.
+13. Contact Messages.
+14. Social Links.
+15. Appearance Settings.
+16. Theme Settings.
+17. SEO Settings.
+18. Analytics.
+19. Account Settings.
+20. Security Settings.
+
+### Required functionality
+
+Where relevant, support:
+
+- Create.
+- View.
+- Edit.
+- Delete.
+- Search.
+- Filter.
+- Sort.
+- Reorder.
+- File uploads.
+- Form validation.
+- Confirmation messages.
+- Error handling.
+
+Support draft, published, and archived states where appropriate.
+
+The admin dashboard must control the content displayed on the public portfolio.
+
+I must be able to update my information without editing source code.
+
+## 7. Backend and Database Improvements
+
+Inspect the existing backend and database before making changes.
+
+Improve:
+
+- API organization.
+- Database relationships.
+- Input validation.
+- Error handling.
+- Authentication.
+- Authorization.
+- File uploads.
+- Contact form processing.
+- Database performance.
+- Backup and recovery.
+
+Use secure parameterized database queries.
+
+Avoid unnecessary database migrations.
+
+Do not expose credentials, passwords, API keys, or private information in frontend code.
+
+## 8. Cybersecurity Requirements
+
+Implement or verify:
+
+- Secure admin authentication.
+- Proper authorization.
+- Secure password hashing.
+- Session security.
+- Rate limiting.
+- Input validation.
+- XSS protection.
+- SQL injection protection.
+- CSRF protection where applicable.
+- Secure HTTP headers.
+- File upload validation.
+- Environment variable protection.
+- Secure error handling.
+- Dependency security checks.
+
+Protect all admin-only routes and data.
+
+## 9. SEO Improvements
+
+Implement or verify:
+
+- Unique page titles.
+- Meta descriptions.
+- Semantic HTML.
+- Open Graph tags.
+- Social sharing previews.
+- Canonical URLs.
+- Sitemap.xml.
+- Robots.txt.
+- Structured data where appropriate.
+- Image alt text.
+- Clean URLs.
+
+Use verified personal information naturally in page metadata.
+
+## 10. Responsive Design
+
+Ensure proper display on:
+
+- Mobile: 320px–430px.
+- Tablets: 768px.
+- Laptops: 1024px–1440px.
+- Large desktops: 1600px and above.
+
+Test navigation, cards, images, tables, forms, admin pages, and footer.
+
+Prevent horizontal overflow and broken layouts.
+
+## 11. Performance and Accessibility
+
+### Performance
+
+- Optimize images.
+- Use lazy loading.
+- Reduce unnecessary JavaScript.
+- Optimize fonts.
+- Minimize unnecessary network requests.
+- Improve page-loading speed.
+- Prevent layout shifts.
+- Optimize database queries.
+
+### Accessibility
+
+- Use semantic HTML.
+- Support keyboard navigation.
+- Provide visible focus indicators.
+- Use proper form labels.
+- Maintain sufficient contrast.
+- Add meaningful image descriptions.
+- Support reduced-motion preferences.
+
+Aim for strong Lighthouse performance, accessibility, SEO, and best-practice scores.
+
+## 12. Implementation Order
+
+Follow this sequence:
+
+**Phase 1:** Audit the existing repository and document the findings.
+
+**Phase 2:** Establish the design system, colours, typography, spacing, and reusable components.
+
+**Phase 3:** Redesign the public-facing frontend.
+
+**Phase 4:** Redesign and test the admin dashboard.
+
+**Phase 5:** Fix backend, database, security, and API issues.
+
+**Phase 6:** Add advanced features according to priority and compatibility.
+
+**Phase 7:** Perform complete functional, responsive, and security testing.
+
+**Phase 8:** Optimize SEO, accessibility, performance, and deployment.
+
+Do not leave the main website unfinished while working on optional advanced features.
+
+## 13. Testing Requirements
+
+Verify all of the following before completion:
+
+- Homepage loads correctly.
+- Navigation works.
+- Light theme is the default.
+- Optional dark theme works.
+- All sections display correct content.
+- Admin authentication works.
+- Unauthorized access is blocked.
+- CRUD operations work.
+- Uploads work.
+- Resume downloads correctly.
+- Contact form works.
+- GitHub integration handles errors.
+- Responsive layouts work.
+- SEO files are accessible.
+- No major console errors.
+- No broken links.
+- Existing content and database records are preserved.
+- Deployment works correctly.
+
+Never report an untested feature as completed.
+
+## 14. Final Delivery Report
+
+After implementation, provide:
+
+1. Existing project audit.
+2. Design changes.
+3. Pages redesigned.
+4. Admin dashboard improvements.
+5. Backend changes.
+6. Database changes.
+7. Security improvements.
+8. New features.
+9. Bugs fixed.
+10. Testing results.
+11. Remaining issues.
+12. Deployment status.
+13. Instructions for updating portfolio content.
+
+Clearly identify features that require external API keys, accounts, subscriptions, or manual configuration.
+
+## FINAL INSTRUCTIONS
+
+My desired portfolio must be:
+
+- Premium.
+- Modern.
+- Professional.
+- Attractive.
+- Technology-focused.
+- Responsive.
+- Secure.
+- Fast.
+- Fully editable.
+
+**Visual priority:** Attractive light-colour frontend with white surfaces, soft blue backgrounds, violet accents, subtle gradients, clean typography, and professional cards.
+
+**Secondary option:** A complete, attractive dark mode.
+
+**Technical priority:** Preserve existing working functionality, protect existing data, fix real errors, and improve the existing architecture without unnecessary migrations.
+
+Start by auditing the existing project. Then implement the improvements systematically. Complete the actual work wherever project access permits, rather than only providing recommendations.
+
+
+---
+
+## Animation and Scrolling Upgrade (Premium Motion System)
+
+### Primary effects
+1. Fade-up reveal: 20-30px upward, 500-700ms, ease-out, viewport trigger.
+2. Staggered reveal: 80-120ms intervals for cards, skills, certifications, timeline, blog, achievements.
+3. Smooth sticky navbar: translucent/blur on scroll, soft shadow, active-section indicator, animated underline.
+4. Scroll progress bar: ~3px, blue-to-violet gradient, fixed top, above navbar.
+
+### Coverage
+Home, About, Skills, Technologies, Projects, GitHub, Blog, Education, Certifications, Experience, Achievements, Resume, Contact, Footer.
+
+### Hero
+Staggered heading, fade-up intro, animated role text, gentle profile image reveal, floating decorative elements, CTA appearance, gradient movement, scroll-down indicator. Role descriptions: Cybersecurity Enthusiast, Student Developer, Technology Learner. No exaggerated experience.
+
+### Interactions
+Project cards: fade-up, stagger, hover elevation, image zoom, border transitions, animated badges, button interactions.
+Skills/tech: staggered reveals, icon scale, category transitions, hover elevation, animated badges. No fake percentages.
+About/profile: image fade-up, intro reveal, info-card entrance, decorative movement, heading animation.
+Education/certifications: animated timeline line, fade-up items, staggered cards, marker animation, cert preview. Mobile-friendly.
+Buttons: hover lift, press scale, gradient transitions, animated arrows, focus states, loading, success/error transitions. No excessive bounce.
+Background: slow blue/violet orbs, floating shapes, light grid, soft gradients. No heavy particles.
+Footer: reveal content, subtle social icons, back-to-top interaction.
+
+### Animation design system
+| Interaction | Duration |
+|---|---:|
+| Button hover | 150-250ms |
+| Card hover | 200-300ms |
+| Navbar transition | 200-300ms |
+| Text reveal | 400-650ms |
+| Section reveal | 500-700ms |
+| Stagger interval | 80-120ms |
+| Background movement | 6-12s |
+
+Easing: `cubic-bezier(0.22, 1, 0.36, 1)`. CSS variables for durations/easing.
+
+### Technical rules
+CSS transforms and opacity, Intersection Observer, passive scroll listeners, requestAnimationFrame only when needed, no heavy libraries, no layout-property animation, no permanent content hiding, proper cleanup, preserve existing architecture. Content visible if JavaScript fails.
+
+### Mobile
+Responsive scrolling, reduced background complexity, no heavy parallax, smooth touch, no horizontal overflow, navbar must not cover headings, avoid slow-device performance issues.
+
+### Accessibility
+Respect `prefers-reduced-motion`: disable decorative movement, reduce parallax, reduce durations, avoid auto text movement, keep content accessible, keep keyboard navigation and focus indicators.
+
+### Testing
+Initial load, scroll down/up, sticky navbar, active indicator, scroll progress accuracy, fade-up reveals, staggered cards, project hover, theme switching, mobile nav, reduced motion, screen sizes, performance/console errors. Fix flicker, overlap, lag, broken transitions, layout shifts.
