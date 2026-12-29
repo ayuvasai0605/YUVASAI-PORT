@@ -682,11 +682,20 @@
       if (saved) document.documentElement.dataset.theme = saved;
       else if (window.matchMedia('(prefers-color-scheme: light)').matches) document.documentElement.dataset.theme = 'light';
 
+      const applyThemeLabel = () => {
+        const isLight = document.documentElement.dataset.theme === 'light';
+        themeToggle.textContent = isLight ? '☾' : '☀';
+        themeToggle.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
+        themeToggle.setAttribute('aria-pressed', String(isLight));
+        themeToggle.title = isLight ? 'Switch to dark theme' : 'Switch to light theme';
+      };
+      applyThemeLabel();
       themeToggle.addEventListener('click', () => {
         const current = document.documentElement.dataset.theme || 'dark';
         const next = current === 'dark' ? 'light' : 'dark';
         document.documentElement.dataset.theme = next;
         localStorage.setItem('theme', next);
+        applyThemeLabel();
       });
     }
 
