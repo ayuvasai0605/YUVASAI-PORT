@@ -1473,7 +1473,7 @@
       }
     };
 
-    const addMessage = (role, textOrHtml, actions) => {
+    const addMessage = (role, textOrHtml, actions, rawText) => {
       const node = document.createElement('div');
       node.className = `ai-msg ai-msg-${role === 'user' ? 'user' : 'bot'}`;
       if (role === 'assistant') {
@@ -1488,6 +1488,35 @@
       if (role === 'assistant') body.innerHTML = textOrHtml;
       else body.textContent = textOrHtml;
       node.appendChild(body);
+      if (role === 'assistant') {
+        node.dataset.answer = String(rawText ?? '').trim() || body.textContent.trim();
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'ai-copy';
+        copyBtn.setAttribute('aria-label', 'Copy response');
+        copyBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg><span>Copy</span>';
+        copyBtn.addEventListener('click', async () => {
+          const value = node.dataset.answer || body.textContent || '';
+          try {
+            if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
+            else {
+              const ta = document.createElement('textarea');
+              ta.value = value;
+              ta.setAttribute('readonly', '');
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+            }
+            showToast('Response copied');
+          } catch (error) {
+            showToast('Could not copy');
+          }
+        });
+        node.appendChild(copyBtn);
+      }
       if (role === 'assistant' && actions && actions.length) {
         const actionsWrap = document.createElement('div');
         actionsWrap.className = 'ai-actions';
@@ -1683,7 +1712,7 @@
           return;
         }
         setOnline(true);
-        addMessage('assistant', formatAnswer(data.answer || MISSING), Array.isArray(data.actions) ? data.actions : []);
+        addMessage('assistant', formatAnswer(data.answer || MISSING), Array.isArray(data.actions) ? data.actions : [], data.answer || MISSING);
       } catch (error) {
         typing.remove();
         setOnline(false);
