@@ -364,38 +364,108 @@ const renderers = {
     const phoneIcon = (size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.3 1.8.6 2.6a2 2 0 01-.5 2.1L8 9.9a16 16 0 006 6l1.5-1.3a2 2 0 012.1-.4c.8.3 1.7.5 2.6.6A2 2 0 0122 16.9z"/></svg>`;
     const locationIcon = (size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>`;
     const collegeIcon = (size = 20) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10L12 4 2 10l10 6 10-6z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>`;
-    const externalIcon = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>`;
+    const eyeIcon = (open = false) => open
+      ? `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-10.5-8-10.5-8a18.45 18.45 0 00-3.5 3.5L3 3l3.5 3.5"/><path d="M9.9 5.24A9.12 9.12 0 0112 4c7 0 10.5 8 10.5 8a18.5 18.5 0 01-2.16 3.19"/><path d="M14.12 14.12a3 3 0 01-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`
+      : `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>`;
+    const copyIcon = (size = 16) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h2"/><rect x="8" y="8" width="14" height="14" rx="2" ry="2"/><line x1="4" y1="4" x2="4.01" y2="4"/><line x1="16" y1="16" x2="16.01" y2="16"/></svg>`;
+
+    const p = profile || {};
+    const githubUrl = safeUrl(p.githubUrl) || GITHUB_FALLBACK;
     const cards = [];
-    const add = (label, value, href, icon, external = false) => {
-      if (!value) return;
-      const externalMark = external ? `<span class="external-indicator" aria-hidden="true">${externalIcon}</span>` : '';
-      const inner = `
-        <span class="contact-icon" aria-hidden="true">${icon}</span>
-        <span class="contact-body">
-          <span class="contact-label">${esc(label)}</span>
-          <span class="contact-value">${esc(value)}</span>
-        </span>
-        ${externalMark}`;
-      if (href) {
-        cards.push(`
-          <a class="glass contact-card reveal" href="${esc(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>
-            ${inner}
-          </a>`);
+    const notSetHtml = `<p class="contact-detail contact-detail-empty">No contact details yet. Add them in the admin dashboard.</p>`;
+    const profileUrlDetail = (value) => `<p class="contact-detail"><a class="contact-link" href="${esc(value)}" target="_blank" rel="noopener noreferrer">${esc(value)}</a></p>`;
+
+    const contactCard = (id, label, icon, infoHtml) => `
+      <article class="glass contact-card reveal" data-contact-card="${esc(id)}">
+        <button type="button" class="contact-toggle" aria-expanded="false" aria-controls="contact-info-${esc(id)}" aria-label="${esc(label)} contact details">
+          <span class="contact-icon" aria-hidden="true">${icon}</span>
+          <span class="contact-heading">
+            <span class="contact-label">${esc(label)}</span>
+          </span>
+          <span class="contact-eye" aria-hidden="true">${eyeIcon(true)}</span>
+          <span class="contact-eye-open" aria-hidden="true">${eyeIcon(false)}</span>
+        </button>
+        <div class="contact-info" id="contact-info-${esc(id)}" inert>
+          ${infoHtml}
+        </div>
+      </article>`;
+
+    const specs = [
+      {
+        id: 'email',
+        label: 'Email',
+        icon: mailIcon(22),
+        value: String(p.email || '').trim(),
+        copy: 'email',
+        detail: (value) => `<p class="contact-detail"><a class="contact-link" href="mailto:${esc(value)}">${esc(value)}</a></p>`,
+      },
+      {
+        id: 'phone',
+        label: 'Phone',
+        icon: phoneIcon(22),
+        value: String(p.phone || '').trim(),
+        copy: 'phone',
+        detail: (value) => `<p class="contact-detail"><a class="contact-link" href="tel:${esc(String(value).replace(/[^0-9]/g, ''))}">${esc(value)}</a></p>`,
+      },
+      {
+        id: 'location',
+        label: 'Location',
+        icon: locationIcon(22),
+        value: String(p.location || '').trim(),
+        detail: (value) => `<p class="contact-detail">${esc(value)}</p>`,
+      },
+      {
+        id: 'github',
+        label: 'GitHub',
+        icon: githubIcon(22),
+        value: safeUrl(p.githubUrl) || '',
+        copy: 'GitHub profile URL',
+        detail: profileUrlDetail,
+      },
+      {
+        id: 'linkedin',
+        label: 'LinkedIn',
+        icon: linkedinIcon(22),
+        value: safeUrl(p.linkedinUrl) || '',
+        copy: 'LinkedIn profile URL',
+        detail: profileUrlDetail,
+      },
+      {
+        id: 'leetcode',
+        label: 'LeetCode',
+        icon: leetcodeIcon(22),
+        value: safeUrl(p.leetcodeUrl) || '',
+        copy: 'LeetCode profile URL',
+        detail: profileUrlDetail,
+      },
+      {
+        id: 'college',
+        label: 'College',
+        icon: collegeIcon(22),
+        value: String(p.college || '').trim(),
+        detail: (value) => `<p class="contact-detail">${esc(value)}</p>`,
+      },
+    ];
+
+    for (const spec of specs) {
+      const hasValue = Boolean(spec.value);
+      let infoHtml;
+      if (!hasValue) {
+        infoHtml = `<div class="contact-info-inner">${notSetHtml}</div>`;
+      } else if (spec.copy) {
+        infoHtml = `<div class="contact-info-inner">
+          <div class="contact-info-row">
+            ${spec.detail(spec.value)}
+            <button class="copy-btn" type="button" data-copy="${esc(spec.value)}" aria-label="Copy ${esc(spec.copy)}">${copyIcon(16)}</button>
+          </div>
+        </div>`;
       } else {
-        cards.push(`<div class="glass contact-card reveal">${inner}</div>`);
+        infoHtml = `<div class="contact-info-inner">${spec.detail(spec.value)}</div>`;
       }
-    };
-    if (profile) {
-      if (profile.email) add('Email', profile.email, `mailto:${profile.email}`, mailIcon(20), false);
-      if (profile.phone) add('Phone', profile.phone, `tel:${String(profile.phone).replace(/[^+\d]/g, '')}`, phoneIcon(20), false);
-      if (profile.location) add('Location', profile.location, `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.location)}`, locationIcon(20), true);
-      const githubUrl = safeUrl(profile.githubUrl) || GITHUB_FALLBACK;
-      add('GitHub', 'GitHub profile', githubUrl, githubIcon(20), true);
-      if (profile.linkedinUrl) add('LinkedIn', 'LinkedIn profile', safeUrl(profile.linkedinUrl), linkedinIcon(20), true);
-      if (profile.leetcodeUrl) add('LeetCode', 'LeetCode profile', safeUrl(profile.leetcodeUrl), leetcodeIcon(20), true);
-      if (profile.college) add('College', profile.college, `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.college + ' ' + (profile.location || 'Nandyal'))}`, collegeIcon(20), true);
+      cards.push(contactCard(spec.id, spec.label, spec.icon, infoHtml));
     }
-    const github = safeUrl(profile?.githubUrl) || GITHUB_FALLBACK;
+
+    const github = githubUrl;
     const formHtml = `
         <form class="contact-form glass reveal" id="contactForm" novalidate>
           <h3 class="card-title">Send a message</h3>
@@ -413,7 +483,7 @@ const renderers = {
       section,
       `${cards.length ? `<div class="contact-grid">${cards.join('')}</div>` : ''}
        ${cards.length ? `<div class="contact-cta reveal">
-         ${profile?.email ? `<a class="btn btn-primary" href="mailto:${esc(profile.email)}">${mailIcon()} Send an email</a>` : ''}
+         ${p.email ? `<a class="btn btn-primary" href="mailto:${esc(p.email)}">${mailIcon()} Send an email</a>` : ''}
          <a class="btn btn-ghost" href="${esc(github)}" target="_blank" rel="noopener noreferrer">${githubIcon()} GitHub profile</a>
        </div>` : ''}
        ${formHtml}`,
