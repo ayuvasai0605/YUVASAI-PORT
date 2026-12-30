@@ -1661,4 +1661,224 @@ The hero primary CTA changes from "Explore My Projects" to "View My Resume" with
 - `Portfolio_PRD_TRD_V2.md`: this addendum.
 
 No database changes are required.
+
+---
+
+# Part 6 --- PRD Addendum: Yuvasai AI Fully Intelligent General-Purpose Assistant
+
+Source requirement: upgrade the existing portfolio chatbot into a fully functional AI assistant that answers general questions and portfolio-related questions.
+
+## 38. Product goal
+
+The assistant is not restricted to the portfolio database. It is an intelligent conversational AI that answers questions across subjects, similar to ChatGPT, while keeping accurate access to verified portfolio data.
+
+## 39. Supported question types
+
+- General knowledge.
+- Science and technology.
+- Programming and coding (Python, Java, C, C++, JavaScript).
+- HTML, CSS, and web development.
+- Cybersecurity and ethical hacking education.
+- Artificial intelligence and machine learning.
+- Database and SQL.
+- Mathematics.
+- Engineering subjects.
+- Education and exam preparation.
+- Career guidance.
+- Project development.
+- Technical troubleshooting.
+- Writing and content creation.
+- Everyday questions.
+- Greetings and casual conversations.
+- Portfolio-related questions.
+
+Questions are not restricted to predefined portfolio categories.
+
+## 40. Intelligent AI response engine
+
+- Use a properly configured general-purpose AI model.
+- Reuse the existing AI provider integration if available.
+- Support natural language conversations.
+- Understand follow-up questions using conversation context.
+- Give relevant answers instead of generic fallback messages.
+- Explain difficult topics in simple language when requested.
+- Provide code examples when appropriate.
+- Support step-by-step explanations.
+- Answer short or detailed depending on the user's question.
+
+## 41. Portfolio knowledge integration
+
+The assistant keeps access to the actual portfolio database. For questions about education, skills, projects, certifications, achievements, resume, GitHub, career interests, or contact information, it uses actual portfolio data.
+
+For general questions, it uses the AI model's general knowledge. For mixed questions, it combines both. It never invents personal information or claims unverified achievements.
+
+## 42. Conversation intelligence
+
+- Continuous conversation.
+- Follow-up questions.
+- Context-aware answers.
+- Greetings.
+- Topic changes.
+- New conversation.
+- Clear chat.
+- Retry failed responses.
+
+Follow-up questions refer to the previous conversation.
+
+## 43. ChatGPT-style interface
+
+Keep the existing chatbot design and improve functionality:
+
+- Yuvasai AI Assistant title.
+- Message bubbles.
+- Typing/loading indicator.
+- Multiline input.
+- Send button.
+- Suggested questions.
+- Copy response button.
+- Clear conversation.
+- New chat.
+- Retry response.
+- Scroll-to-latest-message behavior.
+- Responsive desktop and mobile layout.
+
+The existing floating assistant button is not removed.
+
+## 44. AI provider and backend
+
+- Inspect the existing AI integration.
+- Identify the currently configured model and provider.
+- Fix incorrect, deprecated, or unavailable model configurations.
+- Use a supported general-purpose conversational model.
+- Send user messages to the AI provider through the backend.
+- Keep API keys server-side.
+- Maintain conversation context safely.
+- Add rate limiting and input validation.
+- Handle API errors and timeouts.
+- Do not silently replace real AI responses with static placeholder answers.
+
+If the provider is unavailable, display a clear message that the AI service is temporarily unavailable. A local fallback may answer known portfolio questions, but must not pretend to answer arbitrary questions using an AI model.
+
+## 45. Safety and answer quality
+
+- Provide accurate and relevant answers.
+- Admit uncertainty.
+- Do not fabricate facts.
+- Protect private portfolio and admin information.
+- Do not reveal secrets, credentials, or API keys.
+- Follow appropriate safety restrictions for cybersecurity and other sensitive topics.
+
+## 46. Testing
+
+Test these questions:
+
+1. Hi.
+2. What is artificial intelligence?
+3. Explain Python with an example.
+4. Write a simple Java program.
+5. What is SQL?
+6. Explain the CIA triad.
+7. What is ethical hacking?
+8. Help me build a portfolio website.
+9. Tell me about my education.
+10. Explain my projects.
+11. What is 25 x 40?
+12. Explain the previous answer in simpler words.
+13. Ask an unrelated general question.
+
+All supported general questions should receive meaningful AI-generated answers.
+
+## 47. Final requirements
+
+- Upgrade the existing chatbot.
+- Do not create another chatbot.
+- Preserve existing portfolio functionality.
+- Preserve database and admin integration.
+- Do not hardcode general AI answers.
+- Do not claim AI works without testing actual model responses.
+- Test the deployed website.
+- Report the actual AI provider, model, files changed, and test results.
+
+# Part 7 --- TRD Addendum: General-Purpose AI Assistant
+
+## 48. Architecture changes
+
+The assistant keeps the existing `POST /api/assistant` endpoint and existing rate limiter. The backend adds a general-purpose AI provider call with conversation history. The local fallback remains for known portfolio questions and for provider failure.
+
+No database changes are required.
+
+## 49. AI provider configuration
+
+Environment variables (server-side only):
+
+- `AI_PROVIDER` (optional selector).
+- `AI_API_KEY` (or provider-specific key such as `OPENAI_API_KEY`).
+- `AI_MODEL` (general-purpose conversational model name).
+- `AI_BASE_URL` (optional, for OpenAI-compatible providers).
+
+The provider and model must be verified as available. Deprecated or unavailable models must be replaced with supported general-purpose models.
+
+## 50. API contract (updated)
+
+Endpoint: `POST /api/assistant`
+
+Request JSON:
+
+- `question` (string, required, max 500 characters after trim).
+- `mode` (string, optional: `chat` or `recruiter`, default `chat`).
+- `history` (array, optional, max 6 items): `{ role: "user" | "assistant", content: string }`.
+
+Response JSON on success:
+
+- `answer` (string).
+- `source` (`ai` or `local`).
+- `mode` (`chat` or `recruiter`).
+- `actions` (array of `{ id, label, href, external }`).
+
+Error responses:
+
+- 400: invalid or empty question.
+- 429: too many questions.
+- 503: assistant unavailable.
+
+Rate limit: 20 questions per IP per hour (existing limiter).
+
+## 51. System prompt
+
+The system prompt instructs the model to:
+
+- Act as Yuvasai AI, a helpful general-purpose assistant.
+- Answer general questions accurately and clearly.
+- Use portfolio context when the question is about the owner.
+- Never invent personal information.
+- Admit uncertainty.
+- Follow safety restrictions for sensitive topics.
+- Not reveal secrets, credentials, or private data.
+
+Conversation history is included for follow-up understanding.
+
+## 52. Context builder
+
+`buildAssistantContext()` builds portfolio context from public, published, visible data only. The AI uses this context for portfolio questions and its general knowledge for other questions.
+
+## 53. Frontend changes
+
+- Add copy response button.
+- Add retry response.
+- Add scroll-to-latest behavior.
+- Keep existing floating button, markup, and styles.
+- No second chatbot.
+
+## 54. Security
+
+- API keys stay server-side.
+- Input validation and length limits.
+- Rate limiting.
+- Safe error handling.
+- No private data exposure.
+
+## 55. Testing plan
+
+Use the 13 test questions in section 46. Report actual provider, model, files changed, and results. Test deployed website.
+
 EOF
