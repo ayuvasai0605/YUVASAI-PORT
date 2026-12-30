@@ -72,6 +72,16 @@
       <path d="M13.48 2.5l-9.9 9.9a1 1 0 000 1.4l5.6 5.6a1 1 0 001.4 0l9.9-9.9a1 1 0 000-1.4l-5.6-5.6a1 1 0 00-1.4 0zM5 14.4L2.4 17a1 1 0 000 1.4l3.2 3.2a1 1 0 001.4 0L9.6 19 5 14.4z"/>
     </svg>`;
 
+  const resumeIcon = (size = 18) => `
+    <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/>
+    </svg>`;
+
+  const botIcon = (size = 18) => `
+    <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 3v4M15 3v4M8 12h.01M16 12h.01M9 16h6"/>
+    </svg>`;
+
   const emptyState = (message) => `
     <div class="empty-state reveal">
       <strong>Nothing here yet</strong>
@@ -206,7 +216,9 @@
               ${intro ? `<p class="hero-tagline reveal">${esc(intro)}</p>` : ''}
               ${facts.length ? `<div class="hero-facts reveal">${facts.map((fact) => `<span class="fact-chip">${esc(fact)}</span>`).join('')}</div>` : ''}
               <div class="hero-actions reveal">
-                <a class="btn btn-primary" href="#projects">Explore My Projects</a>
+                ${profile.resumeUrl
+                  ? `<a class="btn btn-primary hero-resume-btn" href="${esc(profile.resumeUrl)}" target="_blank" rel="noopener noreferrer" data-resume-cta><span class="btn-icon" aria-hidden="true">${resumeIcon(18)}</span><span>View My Resume</span></a>`
+                  : `<a class="btn btn-primary hero-resume-btn" href="#resume" data-resume-cta data-resume-missing="1"><span class="btn-icon" aria-hidden="true">${resumeIcon(18)}</span><span>View My Resume</span></a>`}
                 ${profile.resumeUrl ? `<a class="btn btn-ghost" href="${esc(profile.resumeUrl)}?dl=1">Download Resume</a>` : ''}
                 <a class="btn btn-ghost" href="#contact">Contact Me</a>
               </div>
@@ -1020,6 +1032,16 @@
         if (e.key === 'Escape' && !qrModal.hidden) closeQrModal();
       });
     }
+
+    // Handle the hero "View My Resume" button when no resume is configured.
+    document.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-resume-cta][data-resume-missing]');
+      if (!btn) return;
+      event.preventDefault();
+      const target = document.getElementById('resume');
+      if (target) target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      showToast('Resume is not uploaded yet. Please check back soon, or use Contact Me to request it.');
+    });
   }
 
   function closeQrModal() {
@@ -1355,54 +1377,362 @@
   }
 
   function setupAssistant() {
-    const toggle = document.getElementById('assistantToggle');
-    const panel = document.getElementById('assistantPanel');
-    const close = document.getElementById('assistantClose');
-    const form = document.getElementById('assistantForm');
-    const input = document.getElementById('assistantInput');
-    const messages = document.getElementById('assistantMessages');
-    if (!toggle || !panel) return;
-    const addMessage = (text, kind) => {
+    const launcher = document.getElementById('aiLauncher');
+    const panel = document.getElementById('aiPanel');
+    const close = document.getElementById('aiClose');
+    const minimize = document.getElementById('aiMinimize');
+    const clearBtn = document.getElementById('aiClear');
+    const recruiterBtn = document.getElementById('aiRecruiter');
+    const form = document.getElementById('aiForm');
+    const input = document.getElementById('aiInput');
+    const sendBtn = document.getElementById('aiSend');
+    const messages = document.getElementById('aiMessages');
+    const welcome = document.getElementById('aiWelcome');
+    const tip = document.getElementById('aiTip');
+    const tipClose = document.getElementById('aiTipClose');
+    const status = document.getElementById('aiStatus');
+    const statusText = document.getElementById('aiStatusText');
+    if (!launcher || !panel) return;
+
+    const SUGGESTIONS = [
+      'Introduce Avvari Yuva Sai.',
+      'What technical skills does he have?',
+      'Explain his projects.',
+      'What technologies does he use?',
+      'Show his GitHub profile.',
+      'Is he available for internships?',
+      'How can I contact him?',
+    ];
+    const WELCOME_TEXT = "Hello! I'm Yuvasai AI. I can help you explore my portfolio, projects, skills and professional profile. What would you like to know?";
+    const MISSING = 'This information has not been added to the portfolio yet.';
+
+    const state = { open: false, pending: false, lastQuestion: null, online: null };
+
+    const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scrollBehavior = () => (reduceMotion() ? 'auto' : 'smooth');
+
+    const setOnline = (value) => {
+      state.online = value;
+      if (status) status.dataset.state = value ? 'online' : 'offline';
+      if (statusText) statusText.textContent = value ? 'Online' : 'Offline';
+    };
+
+    const checkHealth = async () => {
+      try {
+        const response = await fetch('/api/health', { cache: 'no-store' });
+        setOnline(response.ok);
+      } catch (error) {
+        setOnline(false);
+      }
+    };
+
+    const autoGrow = () => {
+      if (!input) return;
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    };
+
+    const escapeHtml = (value) => String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+
+    const formatAnswer = (text) => {
+      const escaped = String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      let html = escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      const lines = html.split('\n');
+      let out = '';
+      let inList = false;
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (/^[-*•]\s+/.test(trimmed)) {
+          if (!inList) { out += '<ul class="ai-list">'; inList = true; }
+          out += `<li>${trimmed.replace(/^[-*•]\s+/, '')}</li>`;
+        } else {
+          if (inList) { out += '</ul>'; inList = false; }
+          if (trimmed === '') out += '<br>';
+          else out += `<p>${trimmed}</p>`;
+        }
+      }
+      if (inList) out += '</ul>';
+      return out;
+    };
+
+    const iconForAction = (id) => {
+      switch (id) {
+        case 'resume': return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>';
+        case 'github': return '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 .3a12 12 0 00-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.3 1.9 1.3 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.3-3.2-.1-.3-.6-1.6.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 016 0C17.3 5 18.3 5.3 18.3 5.3c.7 1.6.2 2.9.1 3.2.8.8 1.3 1.9 1.3 3.2 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0012 .3z"/></svg>';
+        case 'linkedin': return '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5C4.98 4.88 3.87 6 2.5 6S0 4.88 0 3.5 1.12 1 2.5 1s2.48 1.12 2.48 2.5zM.24 8h4.52v14H.24V8zM8 8h4.33v1.92h.06c.6-.1 1.17-.2 1.74-.2 2.93 0 5.37 1.99 5.37 6.28V22H15v-7.1c0-1.69-.03-3.87-2.36-3.87-2.37 0-2.73 1.84-2.73 3.75V22H8V8z"/></svg>';
+        case 'projects': return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/></svg>';
+        case 'contact': return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>';
+        default: return '';
+      }
+    };
+
+    const addMessage = (role, textOrHtml, actions) => {
       const node = document.createElement('div');
-      node.className = `assistant-msg ${kind}`;
-      node.textContent = text;
+      node.className = `ai-msg ai-msg-${role === 'user' ? 'user' : 'bot'}`;
+      if (role === 'assistant') {
+        const avatar = document.createElement('span');
+        avatar.className = 'ai-msg-avatar';
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 3v4M15 3v4M8 12h.01M16 12h.01M9 16h6"/></svg>';
+        node.appendChild(avatar);
+      }
+      const body = document.createElement('div');
+      body.className = 'ai-msg-body';
+      if (role === 'assistant') body.innerHTML = textOrHtml;
+      else body.textContent = textOrHtml;
+      node.appendChild(body);
+      if (role === 'assistant' && actions && actions.length) {
+        const actionsWrap = document.createElement('div');
+        actionsWrap.className = 'ai-actions';
+        for (const action of actions) {
+          const safeHref = String(action.href || '').trim();
+          if (!safeHref) continue;
+          const isExternal = Boolean(action.external) && /^https?:\/\//i.test(safeHref);
+          const link = document.createElement('a');
+          link.className = 'ai-action-card';
+          link.href = safeHref;
+          if (isExternal) {
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+          }
+          link.innerHTML = `${iconForAction(action.id)}<span>${escapeHtml(action.label || '')}</span>`;
+          if (!isExternal && safeHref.startsWith('#')) {
+            link.addEventListener('click', (event) => {
+              event.preventDefault();
+              const target = document.querySelector(safeHref);
+              if (target) target.scrollIntoView({ behavior: scrollBehavior() });
+              history.replaceState(null, '', safeHref);
+              minimizePanel();
+            });
+          }
+          actionsWrap.appendChild(link);
+        }
+        node.appendChild(actionsWrap);
+      }
       messages.appendChild(node);
       messages.scrollTop = messages.scrollHeight;
+      return node;
     };
-    toggle.addEventListener('click', () => {
-      panel.hidden = !panel.hidden;
-      if (!panel.hidden && !messages.childElementCount) {
-        addMessage('Hi! Ask me about skills, projects, education, GitHub, blog posts, resume, or contact details.', 'bot');
-      }
-      if (!panel.hidden) input?.focus();
-    });
-    close?.addEventListener('click', () => { panel.hidden = true; });
-    form?.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const question = (input?.value || '').trim();
-      if (!question) return;
-      addMessage(question, 'user');
-      if (input) input.value = '';
-      const typing = document.createElement('div');
-      typing.className = 'assistant-msg bot';
-      typing.textContent = 'Thinking...';
-      messages.appendChild(typing);
+
+    const addTyping = () => {
+      const node = document.createElement('div');
+      node.className = 'ai-msg ai-msg-bot ai-typing';
+      node.setAttribute('role', 'status');
+      node.setAttribute('aria-label', 'Yuvasai AI is typing');
+      node.innerHTML = '<span class="ai-msg-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M9 3v4M15 3v4M8 12h.01M16 12h.01M9 16h6"/></svg></span><div class="ai-msg-body"><span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span></div>';
+      messages.appendChild(node);
       messages.scrollTop = messages.scrollHeight;
+      return node;
+    };
+
+    const showError = (message, retryFn) => {
+      const node = document.createElement('div');
+      node.className = 'ai-msg ai-msg-bot ai-error';
+      const body = document.createElement('div');
+      body.className = 'ai-msg-body';
+      body.textContent = message;
+      node.appendChild(body);
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'ai-retry';
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', () => {
+        node.remove();
+        retryFn();
+      });
+      node.appendChild(retry);
+      messages.appendChild(node);
+      messages.scrollTop = messages.scrollHeight;
+      return node;
+    };
+
+    const renderWelcome = () => {
+      if (!welcome) return;
+      if (welcome.childElementCount) { welcome.hidden = false; return; }
+      const intro = document.createElement('p');
+      intro.className = 'ai-welcome-text';
+      intro.textContent = WELCOME_TEXT;
+      welcome.appendChild(intro);
+      const list = document.createElement('div');
+      list.className = 'ai-suggestions';
+      SUGGESTIONS.forEach((q) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'ai-suggestion';
+        btn.textContent = q;
+        btn.addEventListener('click', () => ask(q));
+        list.appendChild(btn);
+      });
+      welcome.appendChild(list);
+      const recruiter = document.createElement('button');
+      recruiter.type = 'button';
+      recruiter.className = 'ai-recruiter-card';
+      recruiter.innerHTML = '<span class="ai-recruiter-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2M3 12h18"/></svg></span><span>Recruiter Mode — get a concise hiring overview</span>';
+      recruiter.addEventListener('click', () => ask('Recruiter Mode', { mode: 'recruiter' }));
+      welcome.appendChild(recruiter);
+      welcome.hidden = false;
+    };
+
+    const hideWelcome = () => {
+      if (welcome) welcome.hidden = true;
+    };
+
+    const openPanel = () => {
+      state.open = true;
+      panel.hidden = false;
+      launcher.hidden = true;
+      launcher.setAttribute('aria-expanded', 'true');
+      hideTipFn();
+      if (messages.childElementCount === 0) renderWelcome();
+      if (welcome && messages.childElementCount === 0) welcome.hidden = false;
+      checkHealth();
+      setTimeout(() => input?.focus(), 50);
+    };
+
+    const minimizePanel = () => {
+      state.open = false;
+      panel.hidden = true;
+      launcher.hidden = false;
+      launcher.setAttribute('aria-expanded', 'false');
+      launcher.focus();
+    };
+
+    const closePanel = () => {
+      minimizePanel();
+      clearConversation(false);
+    };
+
+    const clearConversation = (notify) => {
+      messages.innerHTML = '';
+      if (welcome) {
+        welcome.innerHTML = '';
+        renderWelcome();
+      }
+      state.lastQuestion = null;
+      if (notify) showToast('Conversation cleared');
+    };
+
+    const hideTipFn = () => {
+      if (tip) tip.hidden = true;
+      try { localStorage.setItem('yuvasai-ai-tip', '1'); } catch (error) { /* ignore */ }
+    };
+
+    const showTip = () => {
+      if (!tip) return;
+      try {
+        if (localStorage.getItem('yuvasai-ai-tip') === '1') return;
+      } catch (error) { /* ignore */ }
+      tip.hidden = false;
+      setTimeout(() => { if (tip && !tip.hidden) hideTipFn(); }, 9000);
+    };
+
+    const setSending = (value) => {
+      state.pending = value;
+      if (sendBtn) sendBtn.disabled = value;
+      if (input) input.disabled = value;
+    };
+
+    const buildHistory = () => {
+      const items = [];
+      const nodes = messages.querySelectorAll('.ai-msg');
+      nodes.forEach((node) => {
+        if (node.classList.contains('ai-typing') || node.classList.contains('ai-error')) return;
+        const isUser = node.classList.contains('ai-msg-user');
+        const body = node.querySelector('.ai-msg-body');
+        if (!body) return;
+        const text = (body.textContent || '').trim();
+        if (!text) return;
+        items.push({ role: isUser ? 'user' : 'assistant', content: text.slice(0, 1000) });
+      });
+      return items.slice(-6);
+    };
+
+    const ask = async (question, opts) => {
+      const text = String(question || '').trim();
+      const mode = opts?.mode === 'recruiter' ? 'recruiter' : 'chat';
+      if (!text || state.pending) return;
+      if (text.length > 500) {
+        showToast('Please keep your message under 500 characters.');
+        return;
+      }
+      if (!state.open) openPanel();
+      hideWelcome();
+      state.lastQuestion = { text, mode };
+      addMessage('user', text);
+      const typing = addTyping();
+      setSending(true);
+      const history = buildHistory().slice(0, -1);
       try {
         const response = await fetch('/api/assistant', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ question }),
+          body: JSON.stringify({ question: text, mode, history }),
         });
         const data = await response.json().catch(() => ({}));
         typing.remove();
-        if (!response.ok) throw new Error(data.error || 'Assistant unavailable');
-        addMessage(data.answer || 'No answer.', 'bot');
+        if (!response.ok) {
+          const msg = data.error || 'The AI assistant is unavailable right now. Please try again in a moment.';
+          showError(msg, () => ask(text, { mode }));
+          return;
+        }
+        setOnline(true);
+        addMessage('assistant', formatAnswer(data.answer || MISSING), Array.isArray(data.actions) ? data.actions : []);
       } catch (error) {
         typing.remove();
-        addMessage(error.message || 'Assistant unavailable.', 'bot');
+        setOnline(false);
+        showError('The AI assistant is unavailable right now. Please try again in a moment.', () => ask(text, { mode }));
+      } finally {
+        setSending(false);
+        if (input) { input.value = ''; autoGrow(); input.focus(); }
+      }
+    };
+
+    // Event wiring
+    launcher.addEventListener('click', () => {
+      if (state.open) minimizePanel();
+      else openPanel();
+    });
+    close?.addEventListener('click', closePanel);
+    minimize?.addEventListener('click', minimizePanel);
+    clearBtn?.addEventListener('click', () => clearConversation(true));
+    recruiterBtn?.addEventListener('click', () => ask('Recruiter Mode', { mode: 'recruiter' }));
+    tipClose?.addEventListener('click', hideTipFn);
+
+    form?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (state.pending) return;
+      const value = (input?.value || '').trim();
+      if (!value) return;
+      ask(value);
+    });
+
+    input?.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        if (state.pending) return;
+        const value = (input.value || '').trim();
+        if (value) ask(value);
       }
     });
+    input?.addEventListener('input', autoGrow);
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && state.open) {
+        event.preventDefault();
+        minimizePanel();
+      }
+    });
+
+    // Init
+    if (welcome) welcome.hidden = true;
+    showTip();
   }
 
   setupChrome();

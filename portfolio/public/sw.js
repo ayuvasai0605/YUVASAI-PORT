@@ -1,5 +1,5 @@
 /* Service worker: caches only public static assets. Never caches admin or API data. */
-const CACHE = 'portfolio-static-v3';
+const CACHE = 'portfolio-static-v4';
 const ASSETS = [
   '/',
   '/css/styles.css',

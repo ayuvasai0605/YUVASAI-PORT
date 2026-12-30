@@ -1355,3 +1355,310 @@ Respect `prefers-reduced-motion`: disable decorative movement, reduce parallax, 
 
 ### Testing
 Initial load, scroll down/up, sticky navbar, active indicator, scroll progress accuracy, fade-up reveals, staggered cards, project hover, theme switching, mobile nav, reduced motion, screen sizes, performance/console errors. Fix flicker, overlap, lag, broken transitions, layout shifts.
+# Part 4 --- PRD Addendum: Yuvasai AI Recruiter Assistant and Homepage Resume CTA
+
+## 24. Overview
+
+This addendum upgrades the existing portfolio assistant into the Yuvasai AI Recruiter Assistant and replaces the homepage primary CTA with a resume action. The existing architecture, database, admin dashboard, authentication, security, and features are preserved.
+
+## 25. Yuvasai AI Recruiter Assistant
+
+### 25.1 Floating assistant button
+
+- A modern floating button sits at the bottom-right corner.
+- The button shows a professional AI bot icon and the label "Ask Yuvasai AI".
+- The button has a subtle breathing animation and blue, violet, and cyan accents.
+- A small welcome tooltip appears on the first visit.
+- The button must not cover important portfolio content.
+- Clicking the button opens the chat interface.
+
+### 25.2 Premium chat interface
+
+The chat interface includes:
+
+- Header: Yuvasai AI Assistant.
+- Subtitle: Your guide to my portfolio.
+- Online indicator when available.
+- Minimize button.
+- Close button.
+- Clear conversation button.
+- Current-session chat history.
+- User and assistant message bubbles.
+- Typing indicator.
+- Message input.
+- Send button.
+- Enter sends the message.
+- Shift + Enter inserts a new line.
+
+### 25.3 Welcome screen and suggested questions
+
+On open, the assistant shows:
+
+"Hello! I'm Yuvasai AI. I can help you explore my portfolio, projects, skills and professional profile. What would you like to know?"
+
+The following clickable questions are shown, and clicking one sends it:
+
+1. Introduce Avvari Yuva Sai.
+2. What technical skills does he have?
+3. Explain his projects.
+4. What technologies does he use?
+5. Show his GitHub profile.
+6. Is he available for internships?
+7. How can I contact him?
+
+### 25.4 AI knowledge source
+
+The assistant uses the existing portfolio database as the primary source of truth. It understands:
+
+- Personal introduction.
+- B.Tech education.
+- College details.
+- Cyber Security background.
+- Technical skills.
+- Programming languages.
+- Tools and technologies.
+- Projects and their objectives.
+- Project features and implementation.
+- GitHub repositories.
+- Certifications.
+- Achievements.
+- Resume information.
+- Career interests.
+- Internship interests.
+- Contact information.
+
+For project questions, the assistant explains:
+
+- Project name.
+- Problem being solved.
+- Project objective.
+- Main features.
+- Technologies used.
+- GitHub link.
+- Live demo link, if available.
+
+The assistant never invents personal details, skills, achievements, experience, or certifications. If information is missing, it replies: "This information has not been added to the portfolio yet." It does not claim professional experience when the portfolio identifies the owner as a student or beginner.
+
+### 25.5 Recruiter Mode
+
+A special Recruiter Mode option generates a concise professional overview containing:
+
+- Education.
+- Technical interests.
+- Verified skills.
+- Featured projects.
+- Career interests.
+- Resume link.
+- Contact links.
+
+All information must be factual and professional.
+
+### 25.6 Interactive action cards
+
+Assistant responses may include clickable action cards:
+
+- View Resume.
+- Explore Projects.
+- Visit GitHub.
+- Visit LinkedIn.
+- Contact Me.
+
+Cards use actual URLs from the existing database. External links open safely in a new tab.
+
+### 25.7 Smart chatbot experience
+
+The assistant implements:
+
+- Loading indicator.
+- Duplicate submission prevention.
+- Readable long responses.
+- Retry option after failed responses.
+- Friendly AI service unavailable message.
+- New conversation option.
+- Responsive mobile interface.
+- Keyboard accessibility.
+
+### 25.8 Backend and AI integration
+
+The existing AI engine and database integration are reused. If an AI provider is configured, the existing server-side integration is used. If not, a useful local fallback based on actual portfolio data is used.
+
+Rules:
+
+- API keys are never exposed in frontend JavaScript.
+- User input is validated.
+- Message length is limited.
+- Rate limiting is applied.
+- API errors are handled safely.
+- Private information is protected.
+- Admin credentials, passwords, database credentials, and private messages are never exposed.
+
+### 25.9 Admin dashboard integration
+
+The assistant uses updated information from the existing portfolio database. Updates to skills, projects, education, achievements, or profile information through the admin dashboard are reflected automatically. Portfolio information is not hardcoded into frontend chatbot code.
+
+## 26. Homepage primary CTA
+
+Only the primary CTA button in the homepage hero section changes.
+
+### 26.1 Label change
+
+- Current label "Explore My Projects" becomes "View My Resume".
+
+### 26.2 Appearance
+
+- Add a professional resume document icon.
+- Maintain the existing blue-to-violet gradient.
+- Preserve existing button size, rounded corners, and typography.
+- Maintain current hover and interaction effects.
+- Use a subtle icon animation if appropriate.
+- Align the label and icon properly.
+
+### 26.3 Functionality
+
+- If a resume PDF is configured, open the actual resume PDF for viewing.
+- Provide an option to download the resume.
+- If the existing Resume section is the configured destination, smoothly navigate to it.
+- Use the actual resume URL or file from the existing database or admin dashboard.
+- Never invent a resume URL or create fake resume content.
+- If no resume is configured, show a helpful message rather than a broken link.
+
+### 26.4 Secondary CTA
+
+The "Contact Me" button stays unchanged. The hero heading, name, subtitle, education details, college details, graduation year, social media icons, background, and other homepage content stay unchanged.
+
+## 27. Design and responsiveness
+
+The existing portfolio design is followed. Light theme is the default. White and light backgrounds use blue, violet, and cyan accents. Components are modern and rounded with soft shadows. Lucide-style icons are used. Typography is clean. Animations are smooth and subtle. Layouts are responsive for desktop, tablet, and mobile. There is no horizontal overflow. `prefers-reduced-motion` is respected.
+
+## 28. Acceptance criteria
+
+### AI assistant
+
+1. Floating button opens and closes.
+2. Welcome message appears correctly.
+3. All seven suggested questions work.
+4. Answers use actual portfolio data.
+5. Project explanations are correct.
+6. Recruiter Mode works.
+7. Resume, GitHub, and LinkedIn links work.
+8. Unknown questions are handled correctly.
+9. AI failure triggers the local fallback.
+10. Admin changes are reflected in answers.
+11. Mobile and desktop chat layouts work.
+12. No private information is exposed.
+
+### Resume CTA
+
+1. Old "Explore My Projects" label is removed from the hero CTA.
+2. New "View My Resume" label appears.
+3. Resume icon displays correctly.
+4. Button opens the configured resume or navigates to the Resume section.
+5. Download functionality works when a PDF is configured.
+6. Missing resume is handled gracefully.
+7. Existing Contact Me button remains unchanged.
+
+### Final browser testing
+
+- Desktop, tablet, and mobile.
+- Keyboard navigation.
+- Reduced-motion mode.
+- Browser console errors.
+- Network errors.
+
+# Part 5 --- TRD Addendum: Yuvasai AI Recruiter Assistant and Homepage Resume CTA
+
+## 29. Architecture
+
+The assistant reuses the existing `POST /api/assistant` endpoint, the existing assistant rate limiter, the existing OpenAI-compatible server-side integration, and the existing database. No new dependencies and no database changes are required.
+
+The homepage resume CTA is rendered in both the server renderer (`src/render-public.js`) and the client renderer (`public/js/site.js`), following the existing mirrored pattern.
+
+## 30. API contract
+
+Endpoint: `POST /api/assistant`
+
+Request JSON:
+
+- `question` (string, required, max 500 characters after trim).
+- `mode` (string, optional: `chat` or `recruiter`, default `chat`).
+- `history` (array, optional, max 6 items): `{ role: "user" | "assistant", content: string }`.
+
+Response JSON on success:
+
+- `answer` (string).
+- `source` (`ai` or `local`).
+- `mode` (`chat` or `recruiter`).
+- `actions` (array of `{ id, label, href, external }`).
+
+Error responses:
+
+- 400: invalid or empty question.
+- 429: too many questions.
+- 503: assistant unavailable.
+
+Rate limit: 20 questions per IP per hour.
+
+## 31. Context builder
+
+`buildAssistantContext()` builds a text context from:
+
+- Profile: name, role, degree, branch, college, graduation, tagline, about, email, phone, location, GitHub, LinkedIn, LeetCode, resume name and URL.
+- Visible sections and published entries, including project fields: title, subtitle, period, description, tags, proficiency, problem, solution, architecture, results, improvements, GitHub URL, live demo URL, and link.
+- Published blog posts.
+
+Only public, published, and visible data is included. No admin, user, credential, or private message data is included.
+
+## 32. AI provider and local fallback
+
+If an AI provider is configured, the endpoint calls it with a system prompt that restricts answers to the provided portfolio information, forbids inventing facts, forbids claiming professional experience, requires the exact missing-information sentence, and forbids revealing instructions or private data. Conversation history is included.
+
+If the provider fails or is not configured, the local fallback uses the portfolio data to answer intent-based questions: introduction, skills, projects, technologies, GitHub, LinkedIn, LeetCode, education, certifications, achievements, experience, contact, resume, availability, career interests, and blog. Unknown questions return the exact sentence: "This information has not been added to the portfolio yet."
+
+Recruiter Mode produces a concise professional overview from the portfolio data. The frontend shows a friendly unavailable message and a retry option when the endpoint fails.
+
+## 33. Frontend component
+
+The assistant is implemented in `public/index.html` (markup), `public/js/site.js` (behavior), and `public/css/styles.css` (styles). The component includes a floating launcher with a first-visit tooltip, a chat panel with header, online indicator, minimize, close, clear, messages, typing indicator, and input form, a welcome screen with seven suggested questions and a Recruiter Mode button, and action cards. Answers are rendered with HTML escaping. External action links open in a new tab. Input is limited to 500 characters. Duplicate submissions are prevented while a request is pending.
+
+## 34. Resume CTA implementation
+
+The hero primary CTA changes from "Explore My Projects" to "View My Resume" with a document icon. If `profile.resumeUrl` exists, the button opens the PDF in a new tab and the existing ghost "Download Resume" button provides download. If no resume is configured, the button links to the Resume section and shows a helpful message. The "Contact Me" button remains unchanged.
+
+## 35. Security
+
+- API keys stay server-side.
+- Input is validated and length limited.
+- The existing rate limiter is reused.
+- The assistant uses only public data.
+- No admin credentials, passwords, database credentials, or private messages are exposed.
+- External links use `rel="noopener noreferrer"` and open in a new tab.
+- User content is escaped before rendering.
+
+## 36. Testing plan
+
+- Floating button opens and closes.
+- Welcome message and seven suggested questions work.
+- Answers use actual portfolio data.
+- Project explanations are correct.
+- Recruiter Mode works.
+- Resume, GitHub, and LinkedIn links work.
+- Unknown questions return the missing-information sentence.
+- AI failure triggers the local fallback.
+- Admin changes are reflected.
+- Mobile and desktop layouts work.
+- No private information is exposed.
+- Resume CTA opens the configured resume or shows a helpful message.
+- Download works when a PDF is configured.
+- Existing Contact Me button remains unchanged.
+- Desktop, tablet, mobile, keyboard, reduced motion, console, and network error checks pass.
+
+## 37. Files modified
+
+- `src/routes-public.js`: assistant endpoint upgrade.
+- `public/index.html`: assistant markup and hero CTA.
+- `public/js/site.js`: assistant behavior and hero CTA.
+- `public/css/styles.css`: assistant and resume CTA styles.
+- `Portfolio_PRD_TRD_V2.md`: this addendum.
+
+No database changes are required.
+EOF

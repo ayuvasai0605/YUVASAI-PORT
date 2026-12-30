@@ -46,6 +46,11 @@ const leetcodeIcon = (size = 18) => `
       <path d="M13.48 2.5l-9.9 9.9a1 1 0 000 1.4l5.6 5.6a1 1 0 001.4 0l9.9-9.9a1 1 0 000-1.4l-5.6-5.6a1 1 0 00-1.4 0zM5 14.4L2.4 17a1 1 0 000 1.4l3.2 3.2a1 1 0 001.4 0L9.6 19 5 14.4z"/>
     </svg>`;
 
+const resumeIcon = (size = 18) => `
+    <svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h4"/>
+    </svg>`;
+
 const emptyState = (message) => `
     <div class="empty-state reveal">
       <strong>Nothing here yet</strong>
@@ -205,7 +210,9 @@ const renderers = {
               ${intro ? `<p class="hero-tagline reveal">${esc(intro)}</p>` : ''}
               ${facts.length ? `<div class="hero-facts reveal">${facts.map((fact) => `<span class="fact-chip">${esc(fact)}</span>`).join('')}</div>` : ''}
               <div class="hero-actions reveal">
-                <a class="btn btn-primary" href="#projects">Explore My Projects</a>
+                ${profile.resumeUrl
+                  ? `<a class="btn btn-primary hero-resume-btn" href="${esc(profile.resumeUrl)}" target="_blank" rel="noopener noreferrer" data-resume-cta><span class="btn-icon" aria-hidden="true">${resumeIcon(18)}</span><span>View My Resume</span></a>`
+                  : `<a class="btn btn-primary hero-resume-btn" href="#resume" data-resume-cta data-resume-missing="1"><span class="btn-icon" aria-hidden="true">${resumeIcon(18)}</span><span>View My Resume</span></a>`}
                 ${profile.resumeUrl ? `<a class="btn btn-ghost" href="${esc(profile.resumeUrl)}?dl=1">Download Resume</a>` : ''}
                 <a class="btn btn-ghost" href="#contact">Contact Me</a>
               </div>
